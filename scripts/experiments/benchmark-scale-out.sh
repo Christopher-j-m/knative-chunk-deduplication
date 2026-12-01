@@ -219,8 +219,8 @@ if [[ -n "${first_node}" ]] && docker inspect "${first_node}" >/dev/null 2>&1; t
   ON_LOCAL_RIG="yes"
 fi
 
-proxy_fetch_errors() {
-  local node="$1" raw setup_pod
+proxy_counter() {
+  local node="$1" metric="$2" raw setup_pod
   if docker inspect "${node}" >/dev/null 2>&1; then
     raw="$(docker exec "${node}" wget -qO- -T 5 http://127.0.0.1:18000/metrics 2>/dev/null || true)"
   else
@@ -230,23 +230,23 @@ proxy_fetch_errors() {
     raw="$(kubectl -n kube-system exec "${setup_pod#pod/}" -- nsenter -t 1 -m -n -- \
       curl -s -m 5 http://127.0.0.1:18000/metrics 2>/dev/null || true)"
   fi
-  grep -q '^# HELP registry_fetch_errors_total' <<<"${raw}" || return 0
+  grep -q "^# HELP ${metric} " <<<"${raw}" || return 0
   echo "answered"
-  sed -n 's/^registry_fetch_errors_total{reason="\([^"]*\)"} \([0-9.e+]*\)$/\1\t\2/p' <<<"${raw}"
+  sed -n "s/^${metric}{reason=\"\([^\"]*\)\"} \([0-9.e+]*\)\$/\1\t\2/p" <<<"${raw}"
 }
 
 snapshot_fetch_errors() {
   FETCH_ERRORS_BEFORE=()
+  RETRIES_BEFORE=()
   local node
   for node in $(kubectl get nodes -o jsonpath='{.items[*].metadata.name}'); do
-    FETCH_ERRORS_BEFORE["${node}"]="$(proxy_fetch_errors "${node}")"
+    FETCH_ERRORS_BEFORE["${node}"]="$(proxy_counter "${node}" registry_fetch_errors_total)"
+    RETRIES_BEFORE["${node}"]="$(proxy_counter "${node}" registry_fetch_retries_total)"
   done
 }
 
-fetch_errors_delta() {
-  local node="$1" before after
-  before="${FETCH_ERRORS_BEFORE[${node}]:-}"
-  after="$(proxy_fetch_errors "${node}")"
+counter_delta() {
+  local before="$1" after="$2"
   if [[ "${before}" != answered* || "${after}" != answered* ]]; then
     echo ","
     return
@@ -262,7 +262,16 @@ fetch_errors_delta() {
     }
     END { printf "%d,%s", total, reasons }' <<<"${after}"
 }
+
+fetch_errors_delta() {
+  counter_delta "${FETCH_ERRORS_BEFORE[${1}]:-}" "$(proxy_counter "$1" registry_fetch_errors_total)"
+}
+
+retries_delta() {
+  counter_delta "${RETRIES_BEFORE[${1}]:-}" "$(proxy_counter "$1" registry_fetch_retries_total)"
+}
 declare -A FETCH_ERRORS_BEFORE
+declare -A RETRIES_BEFORE
 
 netem_dropped_total() {
   [[ "${ON_LOCAL_RIG}" == "yes" ]] || { echo ""; return; }
@@ -282,7 +291,7 @@ netem_dropped_since() {
 }
 
 mkdir -p "$(dirname "${OUTFILE}")"
-echo "config,rep,phase,node,warm,ready_seconds,pull_seconds,cache_hits_delta,cache_misses_delta,node_rx_bytes,phase_started_at,netem_dropped,registry_fetch_errors,registry_fetch_error_reasons,restart_count,last_exit_code,last_exit_reason" >"${OUTFILE}"
+echo "config,rep,phase,node,warm,ready_seconds,pull_seconds,cache_hits_delta,cache_misses_delta,node_rx_bytes,phase_started_at,netem_dropped,registry_fetch_errors,registry_fetch_error_reasons,restart_count,last_exit_code,last_exit_reason,registry_retries,registry_retry_reasons" >"${OUTFILE}"
 echo "Writing results to ${OUTFILE}"
 
 reset_probe_pod
@@ -356,7 +365,7 @@ for rep in $(seq 1 "${REPS}"); do
   seed_rx="$(rx_delta "${seed_node}")"
   seed_dropped="$(netem_dropped_since "${dropped_before}")"
   seed_restarts="$(container_restarts "${seed_pod}")"
-  echo "${CONFIG},${rep},seed,${seed_node},no,${seed_ready#* },$(pull_seconds "${seed_pod}"),${hits_delta},${misses_delta},${seed_rx},$(utc_stamp "${start}"),${seed_dropped},$(fetch_errors_delta "${seed_node}"),${seed_restarts}" >>"${OUTFILE}"
+  echo "${CONFIG},${rep},seed,${seed_node},no,${seed_ready#* },$(pull_seconds "${seed_pod}"),${hits_delta},${misses_delta},${seed_rx},$(utc_stamp "${start}"),${seed_dropped},$(fetch_errors_delta "${seed_node}"),${seed_restarts},$(retries_delta "${seed_node}")" >>"${OUTFILE}"
   echo "  seed   node=${seed_node} ready=${seed_ready#* }s hits+=${hits_delta} misses+=${misses_delta} netem-dropped+=${seed_dropped} restarts=${seed_restarts%%,*}"
 
   if [[ -n "${SEED_ONLY:-}" ]]; then
@@ -393,7 +402,7 @@ for rep in $(seq 1 "${REPS}"); do
     node="$(node_of_pod "${pod}")"
     warm="no"
     [[ "${node}" == "${seed_node}" ]] && warm="yes"
-    echo "${CONFIG},${rep},scaleout,${node},${warm},${ready},$(pull_seconds "${pod}"),${hits_delta},${misses_delta},$(rx_delta "${node}"),$(utc_stamp "${start}"),${scale_dropped},$(fetch_errors_delta "${node}"),$(container_restarts "${pod}")" >>"${OUTFILE}"
+    echo "${CONFIG},${rep},scaleout,${node},${warm},${ready},$(pull_seconds "${pod}"),${hits_delta},${misses_delta},$(rx_delta "${node}"),$(utc_stamp "${start}"),${scale_dropped},$(fetch_errors_delta "${node}"),$(container_restarts "${pod}"),$(retries_delta "${node}")" >>"${OUTFILE}"
     echo "  scale  node=${node} warm=${warm} ready=${ready}s"
   done <<<"${scale_ready}"
   echo "  scale  hits+=${hits_delta} misses+=${misses_delta} netem-dropped+=${scale_dropped}"

@@ -13,7 +13,7 @@ PREFIX="${PREFIX:-aks}"
 ATTEMPTS="${ATTEMPTS:-3}"
 RATE_IMAGE="${RATE_IMAGE:-fn-pytorch-cpu}"
 SERVICE_ACR="${SERVICE_ACR:-${ACR}}"
-INFRASTRUCTURE="${INFRASTRUCTURE:-${SERVICE_ACR}/chunk-proxy:0.2.1,${SERVICE_ACR}/nydus-cluster-cache:0.2.0,${SERVICE_ACR}/nydus-node-installer:0.1.1}"
+INFRASTRUCTURE="${INFRASTRUCTURE:-${SERVICE_ACR}/chunk-proxy:0.3.0,${SERVICE_ACR}/nydus-cluster-cache:0.2.0,${SERVICE_ACR}/nydus-node-installer:0.1.1}"
 OUTDIR="$(python3 "${REPO_ROOT}/scripts/summaries/result_paths.py" "${PREFIX}")"
 SCRATCH="$(mktemp -d)"
 trap 'rm -rf "${SCRATCH}"' EXIT

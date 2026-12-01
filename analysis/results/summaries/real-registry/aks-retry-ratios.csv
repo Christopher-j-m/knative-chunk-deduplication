@@ -1,0 +1,4 @@
+region,image,numerator_config,denominator_config,cold_ratio,ci_low,ci_high
+westeurope,fn-node-api,2,4,2.451,2.196,2.724
+westeurope,fn-python-hello,2,4,1.939,1.816,2.075
+westeurope,fn-pytorch-cpu,2,4,10.652,10.145,11.207

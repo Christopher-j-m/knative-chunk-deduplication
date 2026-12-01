@@ -88,6 +88,12 @@ CHAINS
     " || true
   fi
 
+  nodeexec "${pod}" '
+    blobs="$(ctr -n k8s.io content ls 2>/dev/null | grep -E "containerd.io/distribution.source.[^=]*=fn-" | cut -f1)"
+    [ -n "${blobs}" ] && ctr -n k8s.io content rm ${blobs} >/dev/null 2>&1
+    true
+  ' || true
+
   # Stop the nydus snapshotter and remove its cache before restarting
   nodeexec "${pod}" '
     systemctl stop nydus-snapshotter

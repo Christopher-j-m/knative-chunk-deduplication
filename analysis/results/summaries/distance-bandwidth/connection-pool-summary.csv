@@ -1,0 +1,5 @@
+image,config,seed_idle2_mean,seed_idle2_ci,seed_idle16_mean,seed_idle16_ci,seed_difference,seed_difference_ci,seed_moves,cold_idle2_mean,cold_idle2_ci,cold_idle16_mean,cold_idle16_ci,cold_difference,cold_difference_ci,cold_moves,retries_idle2,fetch_errors_idle2,restarts_idle2,netem_dropped_idle2,retries_idle16,fetch_errors_idle16,restarts_idle16,netem_dropped_idle16,seed_reference_mean,cold_reference_mean
+fn-python-hello,2,27.53,27.354-27.671,20.707,20.414-21.014,-6.824,-7.171--6.455,yes,27.332,27.113-27.550,20.902,20.559-21.325,-6.43,-6.852--5.970,yes,0,0,0,0,0,0,0,0,,
+fn-python-ml,2,37.511,36.745-38.682,28.296,27.372-29.148,-9.215,-10.675--7.996,yes,37.287,37.066-37.508,28.119,27.525-28.560,-9.168,-9.799--8.648,yes,0,0,0,0,0,0,0,0,,
+fn-python-hello,4,28.897,28.143-29.750,20.498,19.948-20.992,-8.399,-9.429--7.460,yes,4.687,4.411-5.045,4.194,3.948-4.479,-0.493,-0.921--0.097,yes,0,0,0,0,0,0,0,0,28.455,4.506
+fn-python-ml,4,38.699,38.083-39.268,28.264,27.255-29.552,-10.434,-11.646--9.012,yes,4.952,4.702-5.121,4.852,4.726-5.042,-0.101,-0.345-0.190,no,0,0,0,0,0,0,0,0,38.214,5.062

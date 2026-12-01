@@ -1,13 +1,12 @@
 package server
 
-// Option changes how the chunk API handler behaves.
 type Option func(*handlerSettings)
 
 type handlerSettings struct {
-	checkDigests bool // Refuse writes whose bytes do not hash to the chunk name
+	checkDigests bool // Deny storing a chunk with bytes that do not hash to its name (to avoid cache poisoning)
 }
 
-// WithDigestCheck makes the handler refuse a chunk whose bytes do not hash to its name.
+// Enable the digest check for this handler, so it will reject any chunk that does not match its name
 func WithDigestCheck() Option {
 	return func(settings *handlerSettings) { settings.checkDigests = true }
 }

@@ -1,0 +1,13 @@
+config,rep,phase,node,warm,ready_seconds,pull_seconds,cache_hits_delta,cache_misses_delta,node_rx_bytes,phase_started_at,netem_dropped,registry_fetch_errors,registry_fetch_error_reasons,restart_count,last_exit_code,last_exit_reason,registry_retries,registry_retry_reasons
+4,1,seed,aks-rotatepool-73425583-vmss00000w,no,98.422,2.62,0,4218,251470041,2026-11-30T11:52:35.036Z,,0,,0,,,0,
+4,1,scaleout,aks-rotatepool-73425583-vmss00000w,yes,4.579,0,8436,0,3211257,2026-11-30T11:54:24.033Z,,0,,0,,,0,
+4,1,scaleout,aks-rotatepool-73425583-vmss00000u,no,12.816,2.729,8436,0,7724239,2026-11-30T11:54:24.033Z,,0,,0,,,0,
+4,1,scaleout,aks-rotatepool-73425583-vmss00000v,no,13.721,2.562,8436,0,235238713,2026-11-30T11:54:24.033Z,,0,,0,,,0,
+4,2,seed,aks-rotatepool-73425583-vmss00000w,no,102.694,2.933,0,4218,252317707,2026-11-30T11:55:41.624Z,,0,,0,,,0,
+4,2,scaleout,aks-rotatepool-73425583-vmss00000w,yes,4.466,0,8436,0,1651050,2026-11-30T11:57:34.472Z,,0,,0,,,0,
+4,2,scaleout,aks-rotatepool-73425583-vmss00000u,no,11.942,2.592,8436,0,7711668,2026-11-30T11:57:34.472Z,,0,,0,,,0,
+4,2,scaleout,aks-rotatepool-73425583-vmss00000v,no,12.800,2.538,8436,0,234887942,2026-11-30T11:57:34.472Z,,0,,0,,,0,
+4,3,seed,aks-rotatepool-73425583-vmss00000w,no,103.796,2.713,0,4218,253633781,2026-11-30T11:58:50.501Z,,0,,0,,,0,
+4,3,scaleout,aks-rotatepool-73425583-vmss00000w,yes,4.533,0,8436,0,3179332,2026-11-30T12:00:45.043Z,,0,,0,,,0,
+4,3,scaleout,aks-rotatepool-73425583-vmss00000u,no,12.933,2.475,8436,0,7768209,2026-11-30T12:00:45.043Z,,0,,0,,,0,
+4,3,scaleout,aks-rotatepool-73425583-vmss00000v,no,12.937,2.686,8436,0,234984693,2026-11-30T12:00:45.043Z,,0,,0,,,0,

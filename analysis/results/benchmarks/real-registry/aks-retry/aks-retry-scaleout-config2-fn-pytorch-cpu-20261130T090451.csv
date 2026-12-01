@@ -1,0 +1,21 @@
+config,rep,phase,node,warm,ready_seconds,pull_seconds,cache_hits_delta,cache_misses_delta,node_rx_bytes,phase_started_at,netem_dropped,registry_fetch_errors,registry_fetch_error_reasons,restart_count,last_exit_code,last_exit_reason,registry_retries,registry_retry_reasons
+2,1,seed,aks-rotatepool-73425583-vmss00000r,no,25.924,0.589,0,0,281926618,2026-11-30T09:07:13.365Z,,0,,0,,,424,connection refused=424
+2,1,scaleout,aks-rotatepool-73425583-vmss00000r,yes,3.565,0,0,0,6458290,2026-11-30T09:07:49.697Z,,0,,0,,,0,
+2,1,scaleout,aks-rotatepool-73425583-vmss00000s,no,87.855,0.441,0,0,318811770,2026-11-30T09:07:49.697Z,,361,http 429=361,1,1,Error,758,connection refused=42|http 429=716
+2,1,scaleout,aks-rotatepool-73425583-vmss00000t,no,90.889,0.505,0,0,285378897,2026-11-30T09:07:49.697Z,,38,http 429=38,2,135,Error,254,connection refused=178|http 429=76
+2,2,seed,aks-rotatepool-73425583-vmss00000r,no,27.597,0.524,0,0,280613320,2026-11-30T09:10:23.356Z,,0,,0,,,401,connection refused=401
+2,2,scaleout,aks-rotatepool-73425583-vmss00000r,yes,3.546,0,0,0,5289983,2026-11-30T09:11:01.307Z,,0,,0,,,0,
+2,2,scaleout,aks-rotatepool-73425583-vmss00000t,no,91.735,0.637,0,0,281868801,2026-11-30T09:11:01.307Z,,72,http 429=72,2,135,Error,449,connection refused=320|http 429=129
+2,2,scaleout,aks-rotatepool-73425583-vmss00000s,no,93.968,0.493,0,0,305594864,2026-11-30T09:11:01.307Z,,273,http 429=273,2,135,Error,818,connection refused=296|http 429=522
+2,3,seed,aks-rotatepool-73425583-vmss00000r,no,25.803,0.626,0,0,281916098,2026-11-30T09:13:38.466Z,,0,,0,,,425,connection refused=425
+2,3,scaleout,aks-rotatepool-73425583-vmss00000r,yes,3.941,0,0,0,6593660,2026-11-30T09:14:14.531Z,,0,,0,,,0,
+2,3,scaleout,aks-rotatepool-73425583-vmss00000t,no,90.114,0.508,0,0,283009575,2026-11-30T09:14:14.531Z,,42,http 429=42,2,135,Error,356,connection refused=272|http 429=84
+2,3,scaleout,aks-rotatepool-73425583-vmss00000s,no,94.431,0.443,0,0,305437172,2026-11-30T09:14:14.531Z,,346,http 429=346,2,135,Error,1045,connection refused=386|http 429=659
+2,4,seed,aks-rotatepool-73425583-vmss00000r,no,26.428,0.568,0,0,278420380,2026-11-30T09:16:50.710Z,,0,,0,,,402,connection refused=402
+2,4,scaleout,aks-rotatepool-73425583-vmss00000r,yes,3.977,0,0,0,7390355,2026-11-30T09:17:27.275Z,,0,,0,,,0,
+2,4,scaleout,aks-rotatepool-73425583-vmss00000t,no,92.969,0.471,0,0,285774391,2026-11-30T09:17:27.275Z,,183,http 429=183,2,135,Error,626,connection refused=263|http 429=363
+2,4,scaleout,aks-rotatepool-73425583-vmss00000s,no,102.542,0.528,0,0,308197196,2026-11-30T09:17:27.275Z,,200,http 429=200,2,1,Error,835,connection refused=377|http 429=458
+2,5,seed,aks-rotatepool-73425583-vmss00000r,no,26.196,0.672,0,0,282770481,2026-11-30T09:20:13.391Z,,0,,0,,,402,connection refused=402
+2,5,scaleout,aks-rotatepool-73425583-vmss00000r,yes,3.575,0,0,0,6729610,2026-11-30T09:20:50.091Z,,0,,0,,,0,
+2,5,scaleout,aks-rotatepool-73425583-vmss00000t,no,90.406,0.512,0,0,286908259,2026-11-30T09:20:50.091Z,,175,http 429=175,1,135,Error,1203,connection refused=607|http 429=596
+2,5,scaleout,aks-rotatepool-73425583-vmss00000s,no,96.496,0.484,0,0,303788652,2026-11-30T09:20:50.091Z,,346,connection refused=1|http 429=345,2,135,Error,932,connection refused=305|http 429=627

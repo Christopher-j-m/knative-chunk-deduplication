@@ -94,7 +94,7 @@ for config in ${CONFIGS}; do
 
   case "${config}" in
     1) tag="oci" ;;
-    *) tag="nydus-none" ;;
+    *) tag="${NYDUS_TAG:-nydus-none}" ;;
   esac
 
   for count in ${NODE_COUNTS}; do

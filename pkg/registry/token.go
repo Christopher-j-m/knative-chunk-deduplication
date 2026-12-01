@@ -41,7 +41,7 @@ func (registryClient *Client) do(request *http.Request, repo string) (*http.Resp
 	}
 
 	// Return response from registry if the used token was accepted or we dont need one at all
-	response, err := registryClient.httpClient.Do(request)
+	response, err := registryClient.send(request)
 	if err != nil || response.StatusCode != http.StatusUnauthorized {
 		return response, err
 	}
@@ -61,7 +61,7 @@ func (registryClient *Client) do(request *http.Request, repo string) (*http.Resp
 	// Create a clean new request with the new token, since the old one was already sent to the registry
 	retry := request.Clone(request.Context())
 	retry.Header.Set("Authorization", "Bearer "+token)
-	return registryClient.httpClient.Do(retry)
+	return registryClient.send(retry)
 }
 
 // Fetches & returns a new token for a specific registry repo
@@ -87,13 +87,13 @@ func (registryClient *Client) fetchAnonymousToken(ctx context.Context, challenge
 	}
 	tokenURL.RawQuery = query.Encode()
 
-	// Build & Send the request
+	// Build & send the request
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, tokenURL.String(), nil)
 	if err != nil {
 		return "", fmt.Errorf("error while building the token request: %w", err)
 	}
 
-	response, err := registryClient.httpClient.Do(request)
+	response, err := registryClient.send(request)
 	if err != nil {
 		return "", fmt.Errorf("token endpoint: %w", err)
 	}

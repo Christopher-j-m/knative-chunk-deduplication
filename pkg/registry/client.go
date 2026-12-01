@@ -12,16 +12,49 @@ import (
 
 // Client for fetching blobs from a remote (OCI) container registry
 type Client struct {
-	base       string
-	httpClient *http.Client
-	tokens     tokenCache
+	base          string
+	httpClient    *http.Client
+	tokens        tokenCache
+	retries       RetryPolicy
+	onRetry       func(reason string)
+	idleConnsHost int
 }
 
-func New(base string) *Client {
-	return &Client{
-		base:       strings.TrimRight(base, "/"), // url (root) of the target registry
-		httpClient: &http.Client{},               // http client to make the registry requests
+// Function to configure a registry client, e.g. number of idle conns
+type Option func(*Client)
+
+// Set the number of idle connections per host that the client keeps open for reuse
+func WithIdleConnsPerHost(count int) Option {
+	return func(registryClient *Client) { registryClient.idleConnsHost = count }
+}
+
+// Set the amount of times the client retries a registry request
+func WithRetryPolicy(policy RetryPolicy) Option {
+	return func(registryClient *Client) { registryClient.retries = policy }
+}
+
+// Func that gets triggered when a registry request is retried, with the reason for the retry
+// => This is used to count the retried requests in the metrics
+func WithRetryObserver(observer func(reason string)) Option {
+	return func(registryClient *Client) { registryClient.onRetry = observer }
+}
+
+func New(base string, options ...Option) *Client {
+	registryClient := &Client{
+		base:          strings.TrimRight(base, "/"), // url (root) of the target registry
+		idleConnsHost: http.DefaultMaxIdleConnsPerHost,
 	}
+	for _, option := range options {
+		option(registryClient)
+	}
+
+	// Custom transport so we can set the idle connections ourselves
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.MaxIdleConnsPerHost = registryClient.idleConnsHost
+	transport.MaxIdleConns = max(transport.MaxIdleConns, registryClient.idleConnsHost)
+	registryClient.httpClient = &http.Client{Transport: transport}
+
+	return registryClient
 }
 
 // Returns a blob identifier into the format that the registry understands

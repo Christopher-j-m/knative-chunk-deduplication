@@ -35,12 +35,8 @@ type Loader struct {
 // Change the state/settings of a given loader instance
 type Option func(*Loader)
 
-// RequireRepoHint makes the Loader hold off on any bootstrap whose sibling image.repo
-// file has not been written yet, leaving it unseen so a later refresh indexes it once
-// the hint exists
-// => The nydus snapshotter unpacks the bootstrap before its mount step writes
-// the hint and indexing inside that window would pin the blobs to the meaningless
-// parent directory name
+// Require that the loader only extracts metadata files that have a sibling image.repo file with the real repository name
+// => the nydus snapshotter writes that hint because its directory layout has no image name
 func RequireRepoHint() Option {
 	return func(loader *Loader) { loader.requireRepoHint = true }
 }

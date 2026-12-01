@@ -18,7 +18,7 @@ spec:
       hostNetwork: true
       containers:
         - name: chunk-proxy
-          image: __ACR__/chunk-proxy:0.2.1
+          image: __ACR__/chunk-proxy:0.3.0
           imagePullPolicy: Always
           args:
             - "--listen=127.0.0.1:18000"

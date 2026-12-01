@@ -1,0 +1,11 @@
+pair,rep,phase,service,node,ready_seconds,pull_seconds,cache_hits_delta,cache_misses_delta
+fn-python-hello+fn-python-ml,1,seed,fn-python-hello,k3d-nydus-cache-agent-1,21.170,0.888,0,1257
+fn-python-hello+fn-python-ml,1,cross,fn-python-ml,k3d-nydus-cache-server-0,12.198,0.935,1110,479
+fn-python-hello+fn-python-ml,2,seed,fn-python-hello,k3d-nydus-cache-server-0,21.220,0.847,0,1257
+fn-python-hello+fn-python-ml,2,cross,fn-python-ml,k3d-nydus-cache-agent-0,11.922,0.973,1110,479
+fn-python-hello+fn-python-ml,3,seed,fn-python-hello,k3d-nydus-cache-agent-1,19.640,0.850,0,1257
+fn-python-hello+fn-python-ml,3,cross,fn-python-ml,k3d-nydus-cache-server-0,12.418,0.938,1110,479
+fn-python-hello+fn-python-ml,4,seed,fn-python-hello,k3d-nydus-cache-server-0,20.952,0.884,0,1257
+fn-python-hello+fn-python-ml,4,cross,fn-python-ml,k3d-nydus-cache-agent-0,11.248,0.971,1110,479
+fn-python-hello+fn-python-ml,5,seed,fn-python-hello,k3d-nydus-cache-agent-1,20.630,0.888,0,1257
+fn-python-hello+fn-python-ml,5,cross,fn-python-ml,k3d-nydus-cache-server-0,11.215,0.970,1110,479

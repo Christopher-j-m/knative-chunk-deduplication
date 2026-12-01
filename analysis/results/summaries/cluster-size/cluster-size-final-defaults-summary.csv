@@ -1,0 +1,7 @@
+image,config,nodes,file,reps,cold_pods,cold_mean_s,cold_ci_low_s,cold_ci_high_s,cold_max_s,seed_mean_s,startup_sum_mean_s,startup_sum_ci_low_s,startup_sum_ci_high_s,netem_dropped
+fn-python-hello,2s,2,cluster-size-final-defaults-config2s-fn-python-hello-n2-rtt80ms-rate600mbit-20261130T150148.csv,5,5,5.418,5.102,5.735,5.85,4.96,10.378,10.022,10.782,0
+fn-python-hello,2s,3,cluster-size-final-defaults-config2s-fn-python-hello-n3-rtt80ms-rate600mbit-20261130T151218.csv,5,10,6.117,5.744,6.546,7.823,5.203,17.438,16.262,18.613,0
+fn-python-hello,2s,5,cluster-size-final-defaults-config2s-fn-python-hello-n5-rtt80ms-rate600mbit-20261130T152302.csv,5,20,6.817,6.698,6.966,8.662,5.027,32.295,31.866,32.781,0
+fn-python-hello,2s,7,cluster-size-final-defaults-config2s-fn-python-hello-n7-rtt80ms-rate600mbit-20261130T153459.csv,5,30,7.945,7.723,8.167,9.471,5.122,52.791,51.37,54.041,0
+fn-python-ml,2s,3,cluster-size-final-defaults-config2s-fn-python-ml-n3-rtt80ms-rate600mbit-20261130T173943.csv,5,10,6.926,6.704,7.146,8.057,6.089,19.941,19.432,20.391,0
+fn-python-ml,2s,7,cluster-size-final-defaults-config2s-fn-python-ml-n7-rtt80ms-rate600mbit-20261130T175114.csv,5,30,11.195,10.953,11.424,14.556,5.878,73.046,71.73,74.361,0

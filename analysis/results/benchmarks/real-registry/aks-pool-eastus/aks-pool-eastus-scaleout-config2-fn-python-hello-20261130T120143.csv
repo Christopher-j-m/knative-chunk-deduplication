@@ -1,0 +1,13 @@
+config,rep,phase,node,warm,ready_seconds,pull_seconds,cache_hits_delta,cache_misses_delta,node_rx_bytes,phase_started_at,netem_dropped,registry_fetch_errors,registry_fetch_error_reasons,restart_count,last_exit_code,last_exit_reason,registry_retries,registry_retry_reasons
+2,1,seed,aks-rotatepool-73425583-vmss00000w,no,29.546,2.275,0,0,53288601,2026-11-30T12:04:10.304Z,,0,,0,,,0,
+2,1,scaleout,aks-rotatepool-73425583-vmss00000w,yes,3.116,0,0,0,4546845,2026-11-30T12:04:50.233Z,,0,,0,,,0,
+2,1,scaleout,aks-rotatepool-73425583-vmss00000u,no,34.388,2.272,0,0,50595953,2026-11-30T12:04:50.233Z,,0,,0,,,0,
+2,1,scaleout,aks-rotatepool-73425583-vmss00000v,no,34.850,2.346,0,0,58833952,2026-11-30T12:04:50.233Z,,0,,0,,,0,
+2,2,seed,aks-rotatepool-73425583-vmss00000w,no,34.272,2.395,0,0,55541616,2026-11-30T12:06:28.225Z,,0,,0,,,0,
+2,2,scaleout,aks-rotatepool-73425583-vmss00000w,yes,3.162,0,0,0,4378405,2026-11-30T12:07:13.193Z,,0,,0,,,0,
+2,2,scaleout,aks-rotatepool-73425583-vmss00000v,no,32.352,2.442,0,0,58463892,2026-11-30T12:07:13.193Z,,0,,0,,,0,
+2,2,scaleout,aks-rotatepool-73425583-vmss00000u,no,32.787,2.267,0,0,50551863,2026-11-30T12:07:13.193Z,,0,,0,,,0,
+2,3,seed,aks-rotatepool-73425583-vmss00000w,no,33.205,2.366,0,0,54340058,2026-11-30T12:08:49.551Z,,0,,0,,,0,
+2,3,scaleout,aks-rotatepool-73425583-vmss00000w,yes,3.139,0,0,0,4417712,2026-11-30T12:09:32.962Z,,0,,0,,,0,
+2,3,scaleout,aks-rotatepool-73425583-vmss00000u,no,34.270,2.416,0,0,50565286,2026-11-30T12:09:32.962Z,,0,,0,,,0,
+2,3,scaleout,aks-rotatepool-73425583-vmss00000v,no,34.274,2.356,0,0,58547957,2026-11-30T12:09:32.962Z,,0,,0,,,0,

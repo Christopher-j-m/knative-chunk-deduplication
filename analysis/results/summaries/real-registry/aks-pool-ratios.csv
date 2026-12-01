@@ -1,0 +1,9 @@
+region,image,numerator_config,denominator_config,cold_ratio,ci_low,ci_high
+westeurope,fn-go-hello,2,4,1.055,0.989,1.123
+westeurope,fn-java-springboot,2,4,1.414,1.336,1.493
+westeurope,fn-node-api,2,4,1.851,1.784,1.928
+westeurope,fn-python-hello,2,4,1.665,1.538,1.801
+westeurope,fn-python-ml,2,4,1.788,1.699,1.896
+westeurope,fn-pytorch-cpu,2,4,10.612,10.062,11.263
+eastus,fn-python-hello,2,4,4.378,4.151,4.62
+eastus,fn-pytorch-cpu,2,4,7.932,7.695,8.237

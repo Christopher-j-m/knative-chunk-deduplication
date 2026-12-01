@@ -39,6 +39,8 @@ type config struct {
 	breakerCooldown  time.Duration // Time until retrying the cluster cache after assuming downtime
 	cacheEnabled     bool          // Control whether to skip the cluster cache entirely & going to the remote registry directly
 	parallelMiss     bool          // Ask the registry alongside the cache instead of after a miss
+	registryIdle     int           // Registry connections per host that are hold open for reuse
+	registryRetries  int           // Amount of times to retry a registry request that was answered with refused or throttled
 }
 
 func main() {
@@ -59,12 +61,21 @@ func main() {
 		log.Printf("error during initial bootstrap scan: %v", err)
 	}
 	metricsRegistry := prometheus.NewRegistry()
+	metrics := proxy.NewMetrics(metricsRegistry)
+
+	// The registry client repeats refused requests and counts every repeat next to the failures
+	registryClient := registry.New(
+		cfg.registryBase,
+		registry.WithIdleConnsPerHost(cfg.registryIdle),
+		registry.WithRetryPolicy(registry.DefaultRetryPolicy(cfg.registryRetries)),
+		registry.WithRetryObserver(metrics.RecordRegistryRetry),
+	)
 
 	// Create handler for handling the nydusd requests
 	handler := proxy.NewHandler(
 		loaderResolver{loader},
 		cacheclient.New(cfg.cacheEndpoint),
-		registry.New(cfg.registryBase),
+		registryClient,
 		proxy.Options{
 			CacheTimeout:      cfg.cacheTimeout,
 			PopulateWorkers:   cfg.populateWorkers,
@@ -74,7 +85,7 @@ func main() {
 			CacheDisabled:     !cfg.cacheEnabled,
 			ParallelMissFetch: cfg.parallelMiss,
 			Refresh:           loader.Refresh,
-			Metrics:           proxy.NewMetrics(metricsRegistry),
+			Metrics:           metrics,
 		},
 	)
 	defer handler.Close()
@@ -128,6 +139,8 @@ func parseFlags() config {
 	flag.DurationVar(&cfg.breakerCooldown, "breaker-cooldown", 2*time.Second, "Timeout until retrying if cache is available again")
 	flag.BoolVar(&cfg.cacheEnabled, "cache-enabled", true, "Serve chunks via the cluster cache => set false to bypass straight to the registry")
 	flag.BoolVar(&cfg.parallelMiss, "parallel-miss-fetch", false, "Ask the registry alongside the cache instead of after a miss, a hit cancels the registry request")
+	flag.IntVar(&cfg.registryIdle, "registry-idle-conns", 16, "Registry connections per host that are hold open for reuse")
+	flag.IntVar(&cfg.registryRetries, "registry-retries", 6, "Amount of times to retry a registry request that was answered with refused or throttled")
 	flag.Parse() // User input
 
 	// Check for required params

@@ -13,8 +13,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cell_bootstrap import mean_interval, pooled_mean, ratio_interval  # noqa: E402
 
 RATE = "600mbit"
-CROSS_NAME = re.compile(rf"^rig-cross-image-(?P<a>fn-[a-z-]+?)-(?P<b>fn-[a-z-]+)-rtt(?P<rtt>\d+)ms-rate{RATE}-\d{{8}}T\d{{6}}\.csv$")
 MEASUREMENT_NAME = re.compile(r"-\d{8}T\d{6}\.csv$")
+
+
+def cross_name(prefix):
+    return re.compile(rf"^{re.escape(prefix)}-(?P<a>fn-[a-z-]+?)-(?P<b>fn-[a-z-]+)-rtt(?P<rtt>\d+)ms-rate{RATE}-\d{{8}}T\d{{6}}\.csv$")
 
 
 def read_rows(path):
@@ -71,22 +74,25 @@ def summarize(path, match, distance_prefix):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--distance-prefix", default="distance100k")
-    parser.add_argument("--output", default=str(summary_path("rig-cross-image-summary.csv")))
+    parser.add_argument("--distance-prefix", default="distance-pool")
+    parser.add_argument("--cell-prefix", default="rig-cross-image-pool")
+    parser.add_argument("--output")
     args = parser.parse_args()
+    output = args.output or str(summary_path(f"{args.cell_prefix}-summary.csv"))
+    pattern = cross_name(args.cell_prefix)
 
     summaries = []
-    for path in find_benchmarks("rig-cross-image-*.csv"):
-        match = CROSS_NAME.match(path.name)
+    for path in find_benchmarks(f"{args.cell_prefix}-*.csv"):
+        match = pattern.match(path.name)
         if match:
             summaries.append(summarize(path, match, args.distance_prefix))
     if not summaries:
-        sys.exit("no rig-cross-image cells found")
+        sys.exit(f"no {args.cell_prefix} cells found")
 
     fields = []
     for summary in summaries:
         fields += [key for key in summary if key not in fields]
-    with open(args.output, "w", newline="") as handle:
+    with open(output, "w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
         writer.writerows(summaries)
