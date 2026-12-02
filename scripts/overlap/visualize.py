@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 import numpy as np
 import seaborn as sns
 
@@ -42,7 +43,7 @@ def plot_coverage_curves(results: dict, output_dir: Path):
     if not scenarios:
         return
 
-    fig, ax = plt.subplots(figsize=(12, 6))
+    fig, ax = plt.subplots(figsize=(6.5, 3.5))
     colors = plt.cm.tab10(np.linspace(0, 1, len(scenarios)))
 
     for i, scenario in enumerate(scenarios):
@@ -50,13 +51,13 @@ def plot_coverage_curves(results: dict, output_dir: Path):
         indices = list(range(len(curve)))
         byte_rates = [p["potential_hit_rate_bytes"] * 100 for p in curve]
         ax.plot(indices, byte_rates, marker="o", color=colors[i],
-                label=scenario["name"], linewidth=2, markersize=4)
+                label=scenario["name"], linewidth=1.5, markersize=3)
 
-    ax.set_ylabel("Ideal Cache Hit Rate Upper Bound, Bytes (%)")
+    ax.set_ylabel("Ideal byte hit rate (%)")
     ax.set_xlabel("Image index (order of arrival)")
-    ax.set_title("Coverage Curves by Workload Scenario")
     ax.set_ylim(0, 100)
-    ax.legend(loc="lower right")
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False, fontsize="small")
     ax.grid(True, alpha=0.3)
     plt.tight_layout()
     plt.savefig(output_dir / "coverage_curves_scenarios.pdf", dpi=300)
