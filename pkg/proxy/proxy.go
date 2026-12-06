@@ -56,9 +56,6 @@ type Options struct {
 
 	// Counters this proxy reports, an unregistered set is used when left empty
 	Metrics *Metrics
-
-	// Ask the registry at the same time as the cache instead of after a miss
-	ParallelMissFetch bool
 }
 
 // Set the default settings of this proxy
@@ -280,11 +277,6 @@ func (handler *Handler) fetchChunk(ctx context.Context, repo, blob string, chunk
 
 		useCache := handler.cacheEnabled && !handler.breaker.open()
 
-		// Ask the registry while the cache lookup is still running, so a miss costs no extra wait
-		if useCache && handler.opts.ParallelMissFetch {
-			return handler.fetchCacheAndRegistryTogether(fetchCtx, repo, blob, chunk)
-		}
-
 		// Attempt to fetch it from cache first
 		if useCache {
 			if data, ok := handler.tryCache(fetchCtx, chunk.Digest); ok {
@@ -310,36 +302,6 @@ func (handler *Handler) fetchChunk(ctx context.Context, repo, blob string, chunk
 
 	// This arr is apparently shared with every concurrent caller for the same digest, so callers must treat it as read-only!
 	return result.([]byte), nil
-}
-
-// Fetches a chunk from the cache and the registry at the same time, returning the first result that comes back
-func (handler *Handler) fetchCacheAndRegistryTogether(ctx context.Context, repo, blob string, chunk blobindex.Chunk) ([]byte, error) {
-	registryCtx, cancelRegistry := context.WithCancel(ctx)
-	defer cancelRegistry()
-
-	type registryAnswer struct {
-		data []byte
-		err  error
-	}
-	answer := make(chan registryAnswer, 1)
-	go func() {
-		data, err := handler.fetchFromRegistry(registryCtx, repo, blob, chunk)
-		answer <- registryAnswer{data: data, err: err}
-	}()
-
-	// A hit makes the registry request unnecessary
-	if data, ok := handler.tryCache(ctx, chunk.Digest); ok {
-		return data, nil
-	}
-
-	fromRegistry := <-answer
-	if fromRegistry.err != nil {
-		return nil, fromRegistry.err
-	}
-	if !handler.breaker.open() {
-		handler.pool.submit(chunk.Digest, fromRegistry.data)
-	}
-	return fromRegistry.data, nil
 }
 
 // Reads one chunk from the origin registry

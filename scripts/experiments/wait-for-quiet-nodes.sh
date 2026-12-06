@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Waits until the nodes of the local rig stop receiving data and records what they received meanwhile
+# Waits until the nodes of the local cluster stop receiving data and records what they received meanwhile
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

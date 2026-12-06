@@ -76,11 +76,13 @@ echo "Running fixed-chunk comparison..."
   --comparison-output analysis/results/overlap-workload-comparison.json
 
 echo "Generate result figures for analysis..."
-pip install -q -r scripts/overlap/requirements.txt
-python scripts/overlap/visualize.py analysis/results/overlap-full.json analysis/results/figures/full
-python scripts/overlap/visualize.py analysis/results/overlap-workload.json analysis/results/figures/workload
-python scripts/overlap/visualize.py analysis/results/overlap-full-fixed.json analysis/results/figures/fixed-full
-python scripts/overlap/visualize.py analysis/results/overlap-workload-fixed.json analysis/results/figures/fixed-workload
+visualize() {
+  uv run --quiet --with-requirements scripts/overlap/requirements.txt scripts/overlap/visualize.py "$@"
+}
+visualize analysis/results/overlap-full.json analysis/results/figures/full
+visualize analysis/results/overlap-workload.json analysis/results/figures/workload
+visualize analysis/results/overlap-full-fixed.json analysis/results/figures/fixed-full
+visualize analysis/results/overlap-workload-fixed.json analysis/results/figures/fixed-workload
 
 echo "Results saved to:"
 echo "  analysis/results/chunks.json                        (chunk metadata + compressed sizes)"

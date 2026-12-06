@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Replays the one-hour trace extract on the local rig in real time and records latencies, pods, cache counters and registry requests
+# Replays the one-hour trace extract on the local cluster in real time and records latencies, pods, cache counters and registry requests
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "${REPO_ROOT}"

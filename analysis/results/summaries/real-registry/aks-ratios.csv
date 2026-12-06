@@ -17,11 +17,5 @@ westeurope,fn-python-ml,1,3,1.062,0.984,1.149
 westeurope,fn-pytorch-cpu,1,4,1.42,1.322,1.522
 westeurope,fn-pytorch-cpu,3,4,1.333,1.234,1.443
 westeurope,fn-pytorch-cpu,1,3,1.065,1.025,1.099
-eastus,fn-python-hello,2,4,6.523,6.442,6.621
 eastus,fn-python-hello,1,4,1.167,1.132,1.199
-eastus,fn-python-hello,1,2,0.179,0.173,0.183
-eastus,fn-pytorch-cpu,2,4,11.971,11.178,12.738
 eastus,fn-pytorch-cpu,1,4,1.822,1.69,1.945
-eastus,fn-pytorch-cpu,1,2,0.152,0.146,0.158
-eastus-standard-over-eastus,fn-python-hello,2,4,6.307,6.226,6.405
-eastus-standard-over-eastus,fn-pytorch-cpu,2,4,11.63,10.82,12.348

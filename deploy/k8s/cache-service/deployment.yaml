@@ -32,7 +32,6 @@ spec:
           imagePullPolicy: IfNotPresent
           args:
             - "--listen=:8080"
-            - "--store=memory"
             - "--capacity-bytes=3221225472"
             - "--check-digests=true"
           env:

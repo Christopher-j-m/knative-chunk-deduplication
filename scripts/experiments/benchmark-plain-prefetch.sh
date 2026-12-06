@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Measures plain nydusd with whole-image prefetch off and on next to the cluster cache on the same rig
+# Measures plain nydusd with whole-image prefetch off and on next to the cluster cache on the same cluster
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

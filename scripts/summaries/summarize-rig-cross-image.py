@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarizes the cross-image cells of the local rig as the first start time of the second image"""
+"""Summarizes the cross-image measurements of the local cluster as the first start time of the second image"""
 import argparse
 import csv
 import re

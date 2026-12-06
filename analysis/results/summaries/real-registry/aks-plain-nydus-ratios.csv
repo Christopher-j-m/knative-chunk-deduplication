@@ -4,13 +4,9 @@ westeurope,fn-java-springboot,2s,4,1.336,1.271,1.405
 westeurope,fn-node-api,2s,4,1.535,1.39,1.7
 westeurope,fn-python-hello,2s,4,1.372,1.242,1.498
 westeurope,fn-python-ml,2s,4,1.49,1.378,1.62
-westeurope,fn-pytorch-cpu,2,4,19.934,16.693,23.309
 westeurope,fn-pytorch-cpu,2s,4,1.525,1.402,1.657
-westeurope,fn-pytorch-cpu,2,2s,13.074,11.081,15.056
 eastus,fn-python-hello,2s,4,2.684,2.601,2.77
 eastus,fn-pytorch-cpu,2s,4,3.897,3.025,4.784
-westeurope-back-to-back,fn-python-hello,2s,4,0.973,0.92,1.027
-westeurope-back-to-back,fn-pytorch-cpu,2s,4,0.856,0.792,0.927
 westeurope-over-westeurope-zstd,fn-go-hello,2s,2s,1.027,0.95,1.091
 westeurope-over-westeurope-zstd,fn-java-springboot,2s,2s,1.009,0.965,1.059
 westeurope-over-westeurope-zstd,fn-node-api,2s,2s,1.119,1.026,1.219
@@ -47,5 +43,3 @@ eastus-zstd-over-eastus-zstd-prefetch,fn-python-hello,2s,2s,1.748,1.602,1.904
 eastus-zstd-over-eastus-zstd-prefetch,fn-pytorch-cpu,2s,2s,2.954,2.837,3.064
 eastus-over-eastus-zstd-prefetch,fn-python-hello,2s,2s,2.378,2.188,2.586
 eastus-over-eastus-zstd-prefetch,fn-pytorch-cpu,2s,2s,4.469,4.285,4.618
-westeurope-zstd-prefetch-over-westeurope-back-to-back,fn-python-hello,2s,2s,1.026,0.965,1.097
-westeurope-zstd-prefetch-over-westeurope-back-to-back,fn-pytorch-cpu,2s,2s,0.974,0.927,1.02

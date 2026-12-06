@@ -17,13 +17,11 @@ declare -A BASE_IMAGES=(
   ["pytorch/pytorch:2.7.0-cuda12.6-cudnn9-runtime"]="pytorch-cuda"
 )
 
-echo "Pulling base images"
+echo "Copying base images"
 for source_ref in "${!BASE_IMAGES[@]}"; do
   id="${BASE_IMAGES[$source_ref]}"
-  echo "Pulling ${source_ref} -> ${id}..."
-  docker pull "${source_ref}"
-  docker tag "${source_ref}" "${REGISTRY}/${id}:latest"
-  docker push "${REGISTRY}/${id}:latest"
+  echo "Copying ${source_ref} => ${id}..."
+  skopeo copy --dest-tls-verify=false "docker://${source_ref}" "docker://${REGISTRY}/${id}:latest"
 done
 
 CUSTOM_IMAGES=(
@@ -53,7 +51,7 @@ fi
 echo "Building images"
 for img in "${CUSTOM_IMAGES[@]}"; do
   echo "Building ${img}..."
-  docker build -t "${REGISTRY}/${img}:latest" "${IMAGES_DIR}/${img}"
+  docker build --provenance=false -t "${REGISTRY}/${img}:latest" "${IMAGES_DIR}/${img}"
   docker push "${REGISTRY}/${img}:latest"
 done
 

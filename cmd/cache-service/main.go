@@ -25,10 +25,7 @@ func main() {
 	cfg := parseFlags()
 
 	// Create the store layer of the cluster cache (in-memory)
-	cacheStore, err := buildStore(cfg)
-	if err != nil {
-		log.Fatalf("build in-memory cache store: %v", err)
-	}
+	cacheStore := store.NewMemoryStore()
 
 	// Create prometheus registry for our metrics
 	registry := newRegistry()
@@ -45,11 +42,8 @@ func main() {
 	mux.Handle("/", server.NewHandler(chunkCache, handlerOptions(cfg)...))
 	mux.Handle("/metrics", promhttp.HandlerFor(registry, promhttp.HandlerOpts{}))
 
-	// Check if the store we created earlier actually implements the Chunks() functions (via store.Lister) that would be required for this route
-	if lister, ok := cacheStore.(store.Lister); ok {
-		// Endpoint for outputting the whole content of the cache store => all chunks including its hashes in json
-		mux.Handle("/debug/chunks", server.NewChunkListHandler(lister))
-	}
+	// Endpoint for outputting the whole content of the cache store => all chunks including its hashes in json
+	mux.Handle("/debug/chunks", server.NewChunkListHandler(cacheStore))
 
 	// Cache service networking
 	httpServer := &http.Server{
@@ -74,8 +68,6 @@ func newRegistry() *prometheus.Registry {
 
 type config struct {
 	listenAddr    string
-	storeKind     string
-	storeRoot     string
 	capacityBytes uint64
 	checkDigests  bool
 }
@@ -92,25 +84,10 @@ func handlerOptions(cfg config) []server.Option {
 func parseFlags() config {
 	var cfg config
 	flag.StringVar(&cfg.listenAddr, "listen", ":8080", "HTTP listen address")
-	flag.StringVar(&cfg.storeKind, "store", "memory", "Store backend: memory or disk")
-	flag.StringVar(&cfg.storeRoot, "store-root", "/var/lib/nydus-cluster-cache", "Disk store root directory")
 	flag.Uint64Var(&cfg.capacityBytes, "capacity-bytes", 0, "Eviction capacity in bytes; zero disables eviction")
 	flag.BoolVar(&cfg.checkDigests, "check-digests", false, "Refuse uploads whose bytes do not hash to the chunk name")
 	flag.Parse() // Replace above default values with the specific binary input params
 	return cfg
-}
-
-// Create either an in-memory or persistend disk store for the cache
-// Note: CUrrently we only use in-memory store for all the thesis experiments
-func buildStore(cfg config) (store.Store, error) {
-	switch cfg.storeKind {
-	case "memory":
-		return store.NewMemoryStore(), nil
-	case "disk":
-		return store.NewDiskStore(cfg.storeRoot)
-	default:
-		return nil, errors.New("unknown store type requested, only 'memory' & 'disk' allowed: " + cfg.storeKind)
-	}
 }
 
 // Run the cluster cache service/process until kill or ctrl+c

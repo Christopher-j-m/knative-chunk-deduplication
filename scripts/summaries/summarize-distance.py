@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarizes the registry distance cells of one run into one table"""
+"""Summarizes the registry distance measurements of one run into one table"""
 import argparse
 import glob
 import os

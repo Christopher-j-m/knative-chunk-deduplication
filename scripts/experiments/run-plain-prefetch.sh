@@ -7,6 +7,16 @@ EXPERIMENT="${REPO_ROOT}/scripts/experiments/benchmark-plain-prefetch.sh"
 UNCOMPRESSED_IMAGES="fn-python-hello:8080 fn-python-ml:8080 fn-pytorch-cpu:8080"
 COMPRESSED_IMAGES="fn-python-hello:8080 fn-pytorch-cpu:8080"
 
+export PREFIX="${PREFIX:?set PREFIX to the name of the new run}"
+export LIMIT="${LIMIT:-100000}"
+
+case "${PREFIX}" in
+  plain-prefetch|plain-prefetch100k|plain-prefetch-uncompressed100k|plain-prefetch-zstd100k|plain-prefetch-adjacent100k)
+    echo "experiment: prefix ${PREFIX} holds published cells; choose another one" >&2
+    exit 1
+    ;;
+esac
+
 PARTS=(
   "plain nydusd, compressed|CONFIGS=2s MODES=off,all NYDUS_TAG=nydus-zstd IMAGES=${COMPRESSED_IMAGES// /,}"
   "plain nydusd, uncompressed|CONFIGS=2s MODES=off,all NYDUS_TAG=nydus-none IMAGES=${UNCOMPRESSED_IMAGES// /,}"

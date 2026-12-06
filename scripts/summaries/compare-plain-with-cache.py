@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compares every plain nydusd cell of a prefetch run with the cluster cache, for the cold start and for the first start"""
+"""Compares every plain nydusd measurement of a prefetch run with the cluster cache, for the cold start and for the first start"""
 import argparse
 import csv
 import importlib.util

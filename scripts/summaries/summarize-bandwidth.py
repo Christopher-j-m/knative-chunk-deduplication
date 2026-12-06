@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Collects every distance and bandwidth cell into one table and splits each cold start into its parts"""
+"""Collects every distance and bandwidth measurement into one table and splits each cold start into its parts"""
+import argparse
 import glob
 import os
 import re
@@ -12,8 +13,6 @@ OUT = summary_path("bandwidth-summary.csv")
 PATTERNS = {
     "distance": re.compile(r"distance-config(?P<config>\d)-(?P<image>fn-[a-z-]+)"
                         r"-rtt(?P<rtt>\d+)ms-rate(?P<rate>\d+)mbit-\d{8}T\d{6}\.csv$"),
-    "bandwidth-two-pods": re.compile(r"bandwidth-two-pods-config(?P<config>\d)-(?P<image>fn-[a-z-]+)"
-                       r"-rate(?P<rate>\d+)mbit-\d{8}T\d{6}\.csv$"),
     "bandwidth-one-pod": re.compile(r"bandwidth-one-pod-config(?P<config>\d)-(?P<image>fn-[a-z-]+)"
                        r"-rate(?P<rate>\d+)mbit-\d{8}T\d{6}\.csv$"),
     "distance-repeat": re.compile(r"distance-repeat-config(?P<config>\d)-(?P<image>fn-[a-z-]+)"
@@ -105,10 +104,12 @@ def decompose(table):
 
 
 def main():
+    argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args()
+
     rows = []
     for experiment, pattern in PATTERNS.items():
         for path in [str(path) for path in find_benchmarks("*.csv")]:
-            match = pattern.search(os.path.basename(path))
+            match = pattern.match(os.path.basename(path))
             if match:
                 rows.append(cell_row(path, experiment, match.groupdict()))
 

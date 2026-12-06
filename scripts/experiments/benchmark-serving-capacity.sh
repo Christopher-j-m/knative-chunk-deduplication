@@ -3,6 +3,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+PREFIX="${PREFIX:-serving-capacity}"
 CHUNK_SIZES="${CHUNK_SIZES:-32768 262144}"
 CHUNKS="${CHUNKS:-512}"
 CONCURRENCY="${CONCURRENCY:-1,2,4,8,16,32,64,128,256}"
@@ -16,10 +17,26 @@ POD=cache-load-generator
 
 mkdir -p "${OUTDIR}"
 
+ORIGINAL_ARGS=""
+
 cleanup() {
   kubectl delete pod "${POD}" --ignore-not-found --timeout=60s >/dev/null 2>&1 || true
 }
-trap cleanup EXIT
+
+set_cache_args() {
+  kubectl -n "${CACHE_NAMESPACE}" patch deploy "${CACHE_DEPLOYMENT}" --type=json \
+    -p "[{\"op\":\"replace\",\"path\":\"/spec/template/spec/containers/0/args\",\"value\":$1}]" >/dev/null
+  kubectl -n "${CACHE_NAMESPACE}" rollout status deploy "${CACHE_DEPLOYMENT}" --timeout=300s >/dev/null
+}
+
+restore_cache() {
+  cleanup
+  if [[ -n "${ORIGINAL_ARGS}" ]]; then
+    echo "serving capacity: restoring the cache's digest check" >&2
+    set_cache_args "${ORIGINAL_ARGS}" || echo "serving capacity: restore failed, re-apply the cache deployment" >&2
+  fi
+}
+trap restore_cache EXIT
 
 ensure_probe_pod() {
   if ! kubectl get pod bench-probe >/dev/null 2>&1; then
@@ -41,17 +58,44 @@ if [[ "${replicas}" != "1" ]]; then
   exit 1
 fi
 
+args="$(kubectl -n "${CACHE_NAMESPACE}" get deploy "${CACHE_DEPLOYMENT}" -o jsonpath='{.spec.template.spec.containers[0].args}')"
+if jq -e 'any(.[]; startswith("--check-digests") and . != "--check-digests=false")' <<<"${args}" >/dev/null; then
+  echo "serving capacity: switching off the cache's digest check for the run" >&2
+  ORIGINAL_ARGS="${args}"
+  set_cache_args "$(jq -c 'map(select(startswith("--check-digests") | not))' <<<"${args}")"
+fi
+
 ensure_probe_pod
 
-if [[ "$(cache_metric process_cpu_seconds_total)" == "0" ]]; then
+cpu_seconds="0"
+for _ in $(seq 1 30); do
+  cpu_seconds="$(cache_metric process_cpu_seconds_total)"
+  [[ "${cpu_seconds}" != "0" ]] && break
+  sleep 2
+done
+if [[ "${cpu_seconds}" == "0" ]]; then
   echo "serving capacity: the cache service exports no process CPU metric" >&2
   echo "serving capacity: rebuild and redeploy the cache image before measuring" >&2
   exit 1
 fi
 
+wait_for_generator() {
+  local deadline=$((SECONDS + 3600))
+  local phase=""
+  while (( SECONDS < deadline )); do
+    phase="$(kubectl get pod "${POD}" -o jsonpath='{.status.phase}' 2>/dev/null || true)"
+    case "${phase}" in
+      Succeeded) return 0 ;;
+      Failed) return 1 ;;
+    esac
+    sleep 2
+  done
+  return 1
+}
+
 for chunk_size in ${CHUNK_SIZES}; do
   stamp="$(date +%Y%m%dT%H%M%S)"
-  csv="${OUTDIR}/serving-capacity-${chunk_size}-${stamp}.csv"
+  csv="${OUTDIR}/${PREFIX}-${chunk_size}-${stamp}.csv"
   cpu="${csv%.csv}.cpu"
 
   echo "### serving capacity: chunk size ${chunk_size} bytes, concurrency ${CONCURRENCY}"
@@ -69,7 +113,7 @@ for chunk_size in ${CHUNK_SIZES}; do
       -duration "${DURATION}" \
       -label "chunk${chunk_size}" >/dev/null
 
-  if ! kubectl wait "pod/${POD}" --for=jsonpath='{.status.phase}'=Succeeded --timeout=3600s >/dev/null; then
+  if ! wait_for_generator; then
     echo "serving capacity: the generator pod did not finish" >&2
     kubectl describe "pod/${POD}" >&2 || true
     kubectl logs "${POD}" >&2 || true

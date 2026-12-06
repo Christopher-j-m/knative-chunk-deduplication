@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the scale-out experiment over every configuration and corpus image on AKS, one CSV per cell, and resumes where an interrupted run stopped
+# Runs the scale-out experiment over every configuration and corpus image on AKS, one CSV per configuration and image, and resumes where an interrupted run stopped
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

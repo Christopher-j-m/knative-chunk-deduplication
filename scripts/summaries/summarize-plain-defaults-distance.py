@@ -33,15 +33,6 @@ def cold_groups(path, phase="scaleout"):
     return list(groups.values()), dropped
 
 
-def verdicts(path):
-    verdict_path = path.with_name(path.name[: -len(".csv")] + ".prefetch-check.csv")
-    if not verdict_path.exists():
-        return "missing"
-    with verdict_path.open() as handle:
-        observed = [row["observed"] for row in csv.DictReader(handle)]
-    return f"{observed.count('yes')}/{len(observed)}"
-
-
 def describe(label, path, row):
     cold, dropped = cold_groups(path)
     seed, _ = cold_groups(path, "seed")
@@ -66,8 +57,6 @@ def summarize(prefix, cache_prefix, image, rtt):
 
     row = {"image": image, "rtt_ms": rtt}
     cold = {label: describe(label, path, row) for label, path in paths.items()}
-    row["plain_off_prefetch_observed"] = verdicts(paths["plain_off"])
-    row["plain_all_prefetch_observed"] = verdicts(paths["plain_all"])
 
     ratio, low, high = ratio_interval(cold["plain_all"], cold["plain_off"])
     row.update({"all_over_off": round(ratio, 3), "all_over_off_ci_low": round(low, 3),
@@ -109,8 +98,7 @@ def main():
         print(f"{row['image']:16} {row['rtt_ms']:>3} ms  off {row['plain_off_cold_mean_s']:6.2f}  "
               f"all {row['plain_all_cold_mean_s']:6.2f}  cache {row['cache_cold_mean_s']:6.2f}  "
               f"all/off {row['all_over_off']:.2f}  lead {row['faster_plain_over_cache']:.2f} "
-              f"({row['faster_plain_over_cache_ci_low']:.2f}-{row['faster_plain_over_cache_ci_high']:.2f}) "
-              f"observed {row['plain_all_prefetch_observed']}/{row['plain_off_prefetch_observed']}")
+              f"({row['faster_plain_over_cache_ci_low']:.2f}-{row['faster_plain_over_cache_ci_high']:.2f})")
 
 
 if __name__ == "__main__":

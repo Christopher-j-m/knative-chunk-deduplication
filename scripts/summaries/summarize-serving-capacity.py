@@ -37,14 +37,19 @@ def main():
         help="Directory holding the serving-capacity CSVs",
     )
     parser.add_argument(
+        "--prefix",
+        default="serving-capacity",
+        help="Prefix of the serving-capacity run to read",
+    )
+    parser.add_argument(
         "--out",
-        default=str(summary_path("serving-capacity-summary.csv")),
-        help="Where to write the merged table",
+        help="Where to write the merged table, by default the summaries folder named after the prefix",
     )
     args = parser.parse_args()
+    out_path = args.out or str(summary_path(f"{args.prefix}-summary.csv"))
 
     rows = []
-    for path in sorted(Path(args.results).glob("serving-capacity-*.csv")):
+    for path in sorted(Path(args.results).glob(f"{args.prefix}-[0-9]*.csv")):
         with path.open() as handle:
             rows.extend(csv.DictReader(handle))
 
@@ -54,7 +59,7 @@ def main():
     mark_peak(rows)
     rows.sort(key=lambda row: (int(row["chunk_size_bytes"]), int(row["concurrency"])))
 
-    out = Path(args.out)
+    out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))

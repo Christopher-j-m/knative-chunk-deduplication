@@ -23,13 +23,11 @@ sleep 5
 echo "Build tools"
 make build
 
-echo "Pulling inference-server images & push to local registry"
+echo "Copying ml images to registry"
 for id in "${!IMAGES[@]}"; do
   src="${IMAGES[$id]}"
-  echo "Pulling ${src} -> ${id}..."
-  docker pull "$src"
-  docker tag "$src" "${REGISTRY}/${id}:latest"
-  docker push "${REGISTRY}/${id}:latest"
+  echo "Copying ${src} => ${id}..."
+  skopeo copy --dest-tls-verify=false "docker://${src}" "docker://${REGISTRY}/${id}:latest"
 done
 
 echo "Converting to Nydus format..."

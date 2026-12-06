@@ -8,36 +8,20 @@ OUT_DIR="${OUT_DIR:-analysis/results/simulation}"
 TRACE="${TRACE:-analysis/traces/ibm-7d-all.csv}"
 TOUCHED="analysis/results/chunks-live-touched.json"
 COSTS="analysis/results/simulation/chunk-costs.csv"
-NODES="${NODES:-3 10 100 1000 10000}"
+NODES="3 10 100 1000 10000"
 POLICIES="lru,lru2,size,refcount,gdsf"
-BLOCKS="${BLOCKS:-A B C D}"
-BASELINE="${BASELINE:-plain}"
-case "${BASELINE}" in
-  plain|proxy) ;;
-  *) echo "BASELINE must be plain or proxy, not ${BASELINE}" >&2; exit 1 ;;
-esac
-
-SUFFIX=""
-if [[ "${BASELINE}" == "proxy" ]]; then
-  SUFFIX="-proxy"
-fi
-REPLAY_FILE="${OUT_DIR}/scale-replay${SUFFIX}.csv"
-CLASSES_FILE="${OUT_DIR}/scale-classes${SUFFIX}.csv"
-LATENCY_FILE="${OUT_DIR}/scale-latency${SUFFIX}.csv"
+REPLAY_FILE="${OUT_DIR}/scale-replay.csv"
+LATENCY_FILE="${OUT_DIR}/scale-latency.csv"
 
 export GOGC=50
 
-PART="$(mktemp)"; PART_CLASSES="$(mktemp)"; PART_LATENCY="$(mktemp)"
+PART="$(mktemp)"; PART_LATENCY="$(mktemp)"
 BUILD_DIR="$(mktemp -d)"
 SIMULATION_BINARY="${BUILD_DIR}/cache-simulation"
-trap 'rm -rf "${PART}" "${PART_CLASSES}" "${PART_LATENCY}" "${BUILD_DIR}"' EXIT
+trap 'rm -rf "${PART}" "${PART_LATENCY}" "${BUILD_DIR}"' EXIT
 
 go build -o "${SIMULATION_BINARY}" ./cmd/cache-simulation
 mkdir -p "${OUT_DIR}"
-
-wanted_block() {
-  [[ " ${BLOCKS} " == *" $1 "* ]]
-}
 
 catalog_path() {
   case "$1" in
@@ -60,25 +44,14 @@ EOF
 }
 
 first=1
-if ! wanted_block A; then
-  first=0
-  for file in "${REPLAY_FILE}" "${CLASSES_FILE}" "${LATENCY_FILE}"; do
-    if [[ ! -f "${file}" ]]; then
-      echo "${file} is missing; run block A before the later blocks" >&2
-      exit 1
-    fi
-  done
-fi
 
 append() {
   if [[ "${first}" = 1 ]]; then
     cat "${PART}" >"${REPLAY_FILE}"
-    cat "${PART_CLASSES}" >"${CLASSES_FILE}"
     cat "${PART_LATENCY}" >"${LATENCY_FILE}"
     first=0
   else
     tail -n +2 "${PART}" >>"${REPLAY_FILE}"
-    tail -n +2 "${PART_CLASSES}" >>"${CLASSES_FILE}"
     tail -n +2 "${PART_LATENCY}" >>"${LATENCY_FILE}"
   fi
 }
@@ -88,7 +61,7 @@ run() {
   echo "nodes=${nodes} catalog=${catalog} placement=${placement} rtt=${rtt} caps=${caps} policies=${policies} $*"
 
   local side="cached"
-  if [[ " $* " == *" -no-cluster-cache "* && "${BASELINE}" == "plain" ]]; then
+  if [[ " $* " == *" -no-cluster-cache "* ]]; then
     side="plain"
   fi
 
@@ -98,28 +71,21 @@ run() {
   "${SIMULATION_BINARY}" -trace "${TRACE}" -working-sets "$(catalog_path "${catalog}")" \
     -nodes "${nodes}" -placement "${placement}" -capacities "${caps}" \
     -policies "${policies}" -seeds "${seeds}" -map "${map}" \
-    ${costs} -latency-out "${PART_LATENCY}" -classes-out "${PART_CLASSES}" \
+    ${costs} -latency-out "${PART_LATENCY}" \
     -out "${PART}" "$@"
   append
 }
 
-if wanted_block A; then
-  for nodes in ${NODES}; do
-    for catalog in 6 200 792; do
-      for placement in packed random; do
-        run "${nodes}" "${catalog}" "${placement}" 80 0 lru 1 volume
-        run "${nodes}" "${catalog}" "${placement}" 80 0 lru 1 volume -no-cluster-cache
-      done
+for nodes in ${NODES}; do
+  for catalog in 6 200 792; do
+    for placement in packed random; do
+      run "${nodes}" "${catalog}" "${placement}" 80 0 lru 1 volume
+      run "${nodes}" "${catalog}" "${placement}" 80 0 lru 1 volume -no-cluster-cache
     done
   done
-fi
+done
 
-if wanted_block B && [[ " ${NODES} " != *" 10 "* ]]; then
-  run 10 792 packed 80 0 lru 1 volume
-fi
-
-if wanted_block B; then
-  peak="$("${PYTHON}" - "${REPLAY_FILE}" <<'EOF'
+peak="$("${PYTHON}" - "${REPLAY_FILE}" <<'EOF'
 import sys, pandas as pd
 df = pd.read_csv(sys.argv[1])
 row = df[
@@ -131,24 +97,16 @@ if row.empty:
 print(int(row.iloc[0].peak_stored_bytes))
 EOF
 )"
-  caps="$("${PYTHON}" -c "print(','.join(str(int(${peak}*f)) for f in (0.10,0.25,0.50,0.75,1.00)))")"
-  for nodes in 10 1000; do
-    run "${nodes}" 792 packed 80 "${caps}" "${POLICIES}" 1 volume
-  done
-fi
+caps="$("${PYTHON}" -c "print(','.join(str(int(${peak}*f)) for f in (0.10,0.25,0.50,0.75,1.00)))")"
+for nodes in 10 1000; do
+  run "${nodes}" 792 packed 80 "${caps}" "${POLICIES}" 1 volume
+done
 
-if wanted_block C; then
-  for nodes in 3 1000; do
-    for placement in packed random; do
-      run "${nodes}" 792 "${placement}" 0 0 lru 1 volume
-      run "${nodes}" 792 "${placement}" 0 0 lru 1 volume -no-cluster-cache
-    done
+for nodes in 3 1000; do
+  for placement in packed random; do
+    run "${nodes}" 792 "${placement}" 0 0 lru 1 volume
+    run "${nodes}" 792 "${placement}" 0 0 lru 1 volume -no-cluster-cache
   done
-fi
-
-if wanted_block D; then
-  run 100 200 packed 80 0 lru 1,2,3 hash
-  run 100 200 packed 80 0 lru 1,2,3 hash -no-cluster-cache
-fi
+done
 
 echo "replay written to ${REPLAY_FILE} ($(( $(wc -l < "${REPLAY_FILE}") - 1 )) rows)"

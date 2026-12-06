@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fits the cost per chunk that the simulator charges from the cold starts of the ladder"""
+"""Fits the cost per chunk that the simulator charges from the cold starts of the six-image measurements"""
 import glob
 import json
 import sys

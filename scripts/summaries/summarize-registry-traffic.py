@@ -54,14 +54,18 @@ def count_between(requests, image, start, end):
     return fetches, written
 
 
+def default_out(windows):
+    stem = Path(windows).name.removesuffix(".csv").replace("-windows", "")
+    return summary_path(f"{stem}-summary.csv")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--windows", required=True, help="CSV of phase boundaries")
     parser.add_argument("--log", required=True, help="Captured registry request log")
     parser.add_argument(
         "--out",
-        default=str(summary_path("registry-traffic-summary.csv")),
-        help="Where to write the per-phase totals",
+        help="Where to write the per-phase totals, by default the summaries folder named after the windows file",
     )
     parser.add_argument(
         "--end-slack-seconds",
@@ -118,7 +122,7 @@ def main():
             row["fetch_saving"] = ""
             row["predicted"] = ""
 
-    out = Path(args.out)
+    out = Path(args.out) if args.out else default_out(args.windows)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarizes the AKS runs per cell with bootstrap intervals and writes the cold start ratios between configurations"""
+"""Summarizes the AKS runs per configuration and image with bootstrap intervals and writes the cold start ratios between configurations"""
 import argparse
 import glob
 import json
@@ -15,12 +15,10 @@ from result_paths import summary_path, find_benchmarks, benchmark_path
 REGIONS = {
     "westeurope": "aks-same-region-scaleout",
     "eastus": "aks-eastus-scaleout",
-    "eastus-standard": "aks-eastus-standard-scaleout",
 }
 FACTS = {
     "westeurope": "aks-same-region-image-facts.json",
     "eastus": "aks-eastus-image-facts.json",
-    "eastus-standard": "aks-eastus-standard-image-facts.json",
 }
 
 COLD_RATIOS = [("2", "4"), ("1", "4"), ("3", "4"), ("2", "3"), ("1", "2"), ("1", "3"),
@@ -35,12 +33,7 @@ RUN_BLOCKS = [
     ("eastus-zstd-prefetch", "-eastus-defaults", "eastus"),
     ("westeurope-uncompressed-prefetch", "-uncompressed-prefetch", "westeurope"),
     ("eastus-repeat", "-eastus-repeat", "eastus-repeat"),
-    ("westeurope-back-to-back", "-back-to-back", "westeurope-back-to-back"),
 ]
-
-JOINED_BLOCKS = {
-    "westeurope-back-to-back": ["-back-to-back-cache1", "-back-to-back-plain", "-back-to-back-cache2"],
-}
 
 PLAIN_COMPARISONS = [
     ("westeurope", "westeurope-zstd"),
@@ -51,7 +44,6 @@ PLAIN_COMPARISONS = [
     ("eastus", "eastus-zstd"),
     ("eastus-zstd", "eastus-zstd-prefetch"),
     ("eastus", "eastus-zstd-prefetch"),
-    ("westeurope-zstd-prefetch", "westeurope-back-to-back"),
 ]
 
 REPEATED_CACHE_GROUPS = {"eastus": "eastus-repeat"}
@@ -71,18 +63,6 @@ def load_cells(prefix):
         if match:
             cells[(match["config"], match["image"])] = pd.read_csv(path)
     return cells
-
-
-def load_joined_cells(prefixes):
-    joined = {}
-    for prefix in prefixes:
-        for key, frame in load_cells(prefix).items():
-            frame = frame.copy()
-            if key in joined:
-                frame["rep"] = frame["rep"] + joined[key]["rep"].max()
-                frame = pd.concat([joined[key], frame], ignore_index=True)
-            joined[key] = frame
-    return joined
 
 
 def transfer_bytes(region, facts_file=None):
@@ -174,11 +154,7 @@ def summarize_run(run, out, ratios_out):
     cell_rows, ratios = [], []
     loaded = {}
     for group, suffix, _ in RUN_BLOCKS:
-        if group in JOINED_BLOCKS:
-            loaded[group] = load_joined_cells(
-                [f"{run}{part}-scaleout" for part in JOINED_BLOCKS[group]])
-        else:
-            loaded[group] = load_cells(f"{run}{suffix}-scaleout")
+        loaded[group] = load_cells(f"{run}{suffix}-scaleout")
 
     for group, suffix, cache_group in RUN_BLOCKS:
         cells = loaded[group]
@@ -234,24 +210,12 @@ def main():
     arguments.ratios = arguments.ratios or summary_path("aks-ratios.csv")
 
     cell_rows, ratios = [], []
-    loaded = {}
     for region, prefix in REGIONS.items():
         cells = load_cells(prefix)
-        loaded[region] = cells
         eager_bytes = transfer_bytes(region)
         for (config, image), frame in sorted(cells.items()):
             cell_rows.append(cell_row(region, config, image, frame, eager_bytes))
         ratios.extend(ratio_rows(region, cells))
-
-    for image in sorted({image for _, image in loaded["eastus-standard"]}):
-        if ("2", image) not in loaded["eastus-standard"] or ("4", image) not in loaded["eastus"]:
-            continue
-        numerator = repetition_groups(pod_groups(loaded["eastus-standard"][("2", image)])["cold"])
-        denominator = repetition_groups(pod_groups(loaded["eastus"][("4", image)])["cold"])
-        estimate, low, high = ratio_interval(numerator, denominator)
-        ratios.append({"region": "eastus-standard-over-eastus", "image": image,
-                       "numerator_config": "2", "denominator_config": "4",
-                       "cold_ratio": round(estimate, 3), "ci_low": round(low, 3), "ci_high": round(high, 3)})
 
     pd.DataFrame(cell_rows).to_csv(arguments.out, index=False)
     pd.DataFrame(ratios).to_csv(arguments.ratios, index=False)

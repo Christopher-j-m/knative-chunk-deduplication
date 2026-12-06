@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the scale-out benchmark at different cluster sizes by cordoning nodes of one large rig
+# Runs the scale-out benchmark at different cluster sizes by cordoning nodes of one large local cluster
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

@@ -9,28 +9,10 @@ import pandas as pd
 
 matplotlib.use("Agg")
 
-SIMULATION_DIR = os.environ.get("SIMULATION_DIR") or os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "../results/simulation",
-)
+SIMULATION_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../results/simulation")
 OUT = os.path.dirname(os.path.abspath(__file__))
 
-POLICY_COLORS = {
-    "lru": "#0072b2",
-    "lru2": "#56b4e9",
-    "size": "#e69f00",
-    "refcount": "#009e73",
-    "gdsf": "#d55e00",
-}
-POLICY_LABELS = {
-    "lru": "LRU",
-    "lru2": "LRU-2",
-    "size": "Largest-first",
-    "refcount": "Fewest-images",
-    "gdsf": "Size-frequency",
-}
-
-MAIN_TRACE = os.environ.get("SIM_TRACE", "ibm-7d-all")
+MAIN_TRACE = "ibm-7d-all"
 MAIN_CATALOG = "n792"
 
 plt.rcParams.update({
@@ -52,34 +34,6 @@ def load(name):
 
 def at_80ms(rows):
     return rows[(rows.cache_chunk_ms > 1) & (rows.map_strategy == "volume") & (rows.policy == "lru")]
-
-
-def fig_capacity_scale(replay):
-    rows = replay[(replay.trace == MAIN_TRACE) & (replay.working_sets == MAIN_CATALOG)
-                    & (replay.capacity_bytes > 0) & (replay.cluster_cache == "yes")]
-    if rows.empty:
-        return
-    peak = rows.capacity_bytes.max()
-    node_counts = sorted(rows.nodes.unique())
-
-    fig, axes = plt.subplots(1, len(node_counts), figsize=(7.0, 2.9), sharey=True)
-    for ax, nodes in zip(axes, node_counts):
-        cell = rows[rows.nodes == nodes]
-        for policy in POLICY_LABELS:
-            line = cell[cell.policy == policy].sort_values("capacity_bytes")
-            ax.plot(line.capacity_bytes / peak, line.cluster_hit_rate_bytes, marker="o", markersize=3.5,
-                    linewidth=1.5, color=POLICY_COLORS[policy], label=POLICY_LABELS[policy])
-        ax.axhline((nodes - 1) / nodes, color="#888888", linewidth=0.8, linestyle=":")
-        ax.set_title(f"{nodes:,} nodes", fontsize=9)
-        ax.set_xlabel("Capacity as a fraction of the unbounded peak")
-        ax.set_xticks([0.1, 0.25, 0.5, 0.75, 1.0])
-    axes[0].set_ylabel("Cluster byte hit rate")
-    axes[0].set_ylim(0, 1.02)
-    axes[0].legend(fontsize=7, loc="lower right")
-    fig.tight_layout()
-    fig.savefig(os.path.join(OUT, "sim_capacity_scale.pdf"), bbox_inches="tight")
-    plt.close(fig)
-    return "sim_capacity_scale.pdf"
 
 
 def fig_response_tail(latency, node_counts=(3, 100, 10000), placement="random"):
@@ -121,10 +75,8 @@ def fig_response_tail(latency, node_counts=(3, 100, 10000), placement="random"):
 
 
 def main():
-    replay = load("scale-replay.csv")
     latency = load("scale-latency.csv")
     written = [
-        fig_capacity_scale(replay),
         fig_response_tail(latency),
     ]
     print("wrote", ", ".join(name for name in written if name))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarizes the slow-cache cells next to a healthy cache and the uncached system"""
+"""Summarizes the slow-cache measurements next to a healthy cache and the uncached system"""
 import argparse
 import csv
 import re
@@ -31,19 +31,6 @@ def cold_groups(rows):
         if row["phase"] == "scaleout" and row["warm"] == "no":
             groups.setdefault(row["rep"], []).append(float(row["ready_seconds"]))
     return [groups[rep] for rep in sorted(groups, key=int)]
-
-
-def delay_record(path):
-    if not path.exists():
-        return {}
-    rows = read_rows(path)
-    added = [float(row["added_ms"]) for row in rows]
-    return {
-        "delay_checks": len(rows),
-        "delay_verified": sum(1 for row in rows if row["verified"] == "yes"),
-        "measured_added_ms_min": min(added),
-        "measured_added_ms_max": max(added),
-    }
 
 
 def main():
@@ -89,7 +76,6 @@ def main():
             "netem_dropped": sum(int(r["netem_dropped"] or 0) for r in rows if r["phase"] == "seed")
             + sum(int(r["netem_dropped"] or 0) for r in per_phase),
         }
-        row.update(delay_record(path.with_name(f"{args.prefix}-{mode}-{stem}.delay.csv")))
         for label, (name, groups) in references.items():
             ratio, ratio_low, ratio_high = ratio_interval(cold, groups)
             row[f"{label}_file"] = name

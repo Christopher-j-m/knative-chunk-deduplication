@@ -130,7 +130,7 @@ revision_of_latest() {
 }
 
 wait_pods_ready() {
-  local revision="$1" expected="$2" start="$3" deadline seen line pod status
+  local revision="$1" expected="$2" start="$3" deadline seen pod status
   deadline=$((SECONDS + READY_TIMEOUT))
   seen=""
   while (( $(echo "${seen}" | grep -c .) < expected )); do

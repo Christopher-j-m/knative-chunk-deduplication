@@ -2,7 +2,6 @@ package proxy
 
 import (
 	"sync"
-	"sync/atomic"
 	"time"
 )
 
@@ -61,7 +60,6 @@ type populatePool struct {
 	jobs      chan populateJob                 // queue
 	work      func(digest string, data []byte) // worker func to upload chunks to cache
 	waitGroup sync.WaitGroup                   // Wait group that is used to wait for all workers to finish during proxy shutdown
-	active    atomic.Int64                     // amount of currently running uploads => used for drain
 
 	mutex   sync.Mutex
 	stopped bool // Running state => true means further submit calls are ignored, since we dont want to panic if the jobs chan is closed
@@ -74,9 +72,7 @@ func newPopulatePool(workers, queue int, work func(digest string, data []byte)) 
 		go func() {
 			defer pool.waitGroup.Done()
 			for job := range pool.jobs {
-				pool.active.Add(1)
 				pool.work(job.digest, job.data)
-				pool.active.Add(-1)
 			}
 		}()
 	}
@@ -95,13 +91,6 @@ func (pool *populatePool) submit(digest string, data []byte) {
 	select {
 	case pool.jobs <- populateJob{digest: digest, data: data}:
 	default:
-	}
-}
-
-// Blocks until the queue is empty, meaning all jobs have returned
-func (pool *populatePool) drain() {
-	for len(pool.jobs) > 0 || pool.active.Load() > 0 {
-		time.Sleep(time.Millisecond)
 	}
 }
 

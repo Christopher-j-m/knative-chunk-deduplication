@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compares the uncompressed cells of a prefetch run with the same cells of the ladder"""
+"""Compares the uncompressed measurements of a prefetch run with the same measurements of the six-image cold-start run"""
 import argparse
 import csv
 import importlib.util

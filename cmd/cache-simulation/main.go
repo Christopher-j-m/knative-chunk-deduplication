@@ -33,12 +33,8 @@ func main() {
 	policiesFlag := flag.String("policies", "lru", "comma-separated eviction policies: lru,lru2,size,refcount,gdsf")
 	placementFlag := flag.String("placement", "packed", "pod placement policy: packed (start new pod on least busy node first) or random")
 	outPath := flag.String("out", "", "output CSV path")
-	classesOut := flag.String("classes-out", "", "output path for csv with function per-frequency-class results")
-	timelineOut := flag.String("timeline-out", "", "output csv path for chunk fetch origin metric")
-	timelineBucketMs := flag.Int64("timeline-bucket-ms", 3600000, "timeline bucket width in ms")
 	latencyOut := flag.String("latency-out", "", "output csv path for per-run response-time quantiles")
 	warmFloorMs := flag.Int64("warm-floor-ms", 2050, "the time (ms) an functions needs to start on a warm pod where all data is already there")
-	warmFloorsPath := flag.String("warm-floors", "", "JSON file mapping image name to a per-image warm floor in ms => overrides -warm-floor-ms for those images")
 	registryChunkMs := flag.Float64("registry-chunk-ms", 22.56, "cost (ms) of one chunk fetched from the registry")
 	cacheChunkMs := flag.Float64("cache-chunk-ms", 1.84, "cost (ms) of one chunk served by the cluster cache")
 	noClusterCache := flag.Bool("no-cluster-cache", false, "disables any requests to the cluster cache (for comparability resons")
@@ -50,28 +46,24 @@ func main() {
 	}
 
 	if err := runSimulations(simulationOptions{
-		tracePath:        *tracePath,
-		workingSetsPath:  *workingSetsPath,
-		images:           *imagesFlag,
-		mapStrategy:      *mapStrategy,
-		seeds:            *seedsFlag,
-		assignPath:       *assignPath,
-		nodes:            *nodes,
-		keepAliveMs:      *keepAliveMs,
-		concurrency:      *concurrency,
-		capacities:       *capacitiesFlag,
-		policies:         *policiesFlag,
-		placement:        *placementFlag,
-		outPath:          *outPath,
-		classesOut:       *classesOut,
-		timelineOut:      *timelineOut,
-		timelineBucketMs: *timelineBucketMs,
-		latencyOut:       *latencyOut,
-		warmFloorMs:      *warmFloorMs,
-		warmFloorsPath:   *warmFloorsPath,
-		registryChunkMs:  *registryChunkMs,
-		cacheChunkMs:     *cacheChunkMs,
-		noClusterCache:   *noClusterCache,
+		tracePath:       *tracePath,
+		workingSetsPath: *workingSetsPath,
+		images:          *imagesFlag,
+		mapStrategy:     *mapStrategy,
+		seeds:           *seedsFlag,
+		assignPath:      *assignPath,
+		nodes:           *nodes,
+		keepAliveMs:     *keepAliveMs,
+		concurrency:     *concurrency,
+		capacities:      *capacitiesFlag,
+		policies:        *policiesFlag,
+		placement:       *placementFlag,
+		outPath:         *outPath,
+		latencyOut:      *latencyOut,
+		warmFloorMs:     *warmFloorMs,
+		registryChunkMs: *registryChunkMs,
+		cacheChunkMs:    *cacheChunkMs,
+		noClusterCache:  *noClusterCache,
 	}); err != nil {
 		log.Fatal(err)
 	}
@@ -88,28 +80,24 @@ type job struct {
 // all params we pass to the whole set of simulations
 // job params will be split up in the runSimulations func
 type simulationOptions struct {
-	tracePath        string
-	workingSetsPath  string
-	images           string
-	mapStrategy      string
-	seeds            string
-	assignPath       string
-	nodes            int
-	keepAliveMs      int64
-	concurrency      int
-	capacities       string
-	policies         string
-	placement        string
-	outPath          string
-	classesOut       string
-	timelineOut      string
-	timelineBucketMs int64
-	latencyOut       string
-	warmFloorMs      int64
-	warmFloorsPath   string
-	registryChunkMs  float64
-	cacheChunkMs     float64
-	noClusterCache   bool
+	tracePath       string
+	workingSetsPath string
+	images          string
+	mapStrategy     string
+	seeds           string
+	assignPath      string
+	nodes           int
+	keepAliveMs     int64
+	concurrency     int
+	capacities      string
+	policies        string
+	placement       string
+	outPath         string
+	latencyOut      string
+	warmFloorMs     int64
+	registryChunkMs float64
+	cacheChunkMs    float64
+	noClusterCache  bool
 }
 
 // loads the input files once before splitting the input params into variations (jobs) in order to run them in parallel
@@ -141,14 +129,6 @@ func runSimulations(opts simulationOptions) error {
 		return fmt.Errorf("error while reading invalid value for -seeds: %w", err)
 	}
 	policies := strings.Split(opts.policies, ",")
-
-	var warmFloors []int64
-	if opts.warmFloorsPath != "" {
-		warmFloors, err = loadWarmFloors(opts.warmFloorsPath, catalog)
-		if err != nil {
-			return err
-		}
-	}
 
 	// open the output csv
 	outCsvFile := os.Stdout
@@ -210,14 +190,8 @@ func runSimulations(opts simulationOptions) error {
 		jobs = kept
 	}
 
-	// only one job is allowed when -timeline-out is specified
-	if opts.timelineOut != "" && len(jobs) != 1 {
-		return fmt.Errorf("for -timeline-out only one capacity, policy, and seed value is allowed, but got %d runs", len(jobs))
-	}
-
 	// for each job create an empty slot for its row, settings, errors & result
 	rows := make([][]string, len(jobs))
-	cfgs := make([]simulation.Config, len(jobs))
 	results := make([]simulation.Result, len(jobs))
 	errs := make([]error, len(jobs))
 	next := make(chan int, len(jobs))
@@ -262,17 +236,11 @@ func runSimulations(opts simulationOptions) error {
 
 				if opts.latencyOut != "" {
 					cfg.Cost = &simulation.CostModel{
-						WarmFloorMs:        warmFloors,
 						DefaultWarmFloorMs: opts.warmFloorMs,
 						RegistryChunkMs:    opts.registryChunkMs,
 						CacheChunkMs:       opts.cacheChunkMs,
 					}
 				}
-
-				if opts.timelineOut != "" {
-					cfg.TimelineBucketMs = opts.timelineBucketMs
-				}
-				cfgs[i] = cfg
 
 				res, err := simulation.Simulate(cfg, catalog, assignBySeed[currJob.seed], funcInvocations, policy)
 				if err != nil {
@@ -307,58 +275,12 @@ func runSimulations(opts simulationOptions) error {
 		}
 	}
 
-	if opts.classesOut != "" {
-		if err := writeClasses(opts.classesOut, traceName, workingSets, opts, jobs, cfgs, results); err != nil {
-			return err
-		}
-	}
-
 	if opts.latencyOut != "" {
 		if err := writeLatency(opts.latencyOut, traceName, workingSets, opts, jobs, results); err != nil {
 			return err
 		}
 	}
 
-	if opts.timelineOut != "" {
-		if err := writeTimeline(opts.timelineOut, results[0].Timeline); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-// Write the result csv for the specific function invocation-frequency class
-// => helps separate results in case a few very busy applications mask the results of the majority of not so often invoked ones
-func writeClasses(path, trace, workingSets string, opts simulationOptions, jobs []job, cfgs []simulation.Config, results []simulation.Result) error {
-	outCsvFile, err := os.Create(path)
-	if err != nil {
-		return fmt.Errorf("error while creating func freq class result file: %w", err)
-	}
-	defer outCsvFile.Close()
-
-	outCsvFileWriter := csv.NewWriter(outCsvFile)
-	defer outCsvFileWriter.Flush()
-	if err := outCsvFileWriter.Write(simulation.ClassHeader()); err != nil {
-		return fmt.Errorf("failed to write func freq class result csv  header: %w", err)
-	}
-
-	// write results for each class
-	for i, res := range results {
-		label := simulation.RunLabel{
-			Trace:       trace,
-			WorkingSets: workingSets,
-			Policy:      jobs[i].policy,
-			MapStrategy: opts.mapStrategy,
-			Placement:   opts.placement,
-		}
-
-		for _, row := range simulation.ClassRows(label, cfgs[i], jobs[i].capacity, res) {
-			if err := outCsvFileWriter.Write(row); err != nil {
-				return fmt.Errorf("error while trying to write func freq class row: %w", err)
-			}
-		}
-	}
 	return nil
 }
 
@@ -438,35 +360,6 @@ func writeLatency(path, trace, workingSets string, opts simulationOptions, jobs 
 		}
 	}
 
-	return nil
-}
-
-// write the results in the -timeline-out file => one row per time step, which is in our experiment 1 hr
-// contains how many bytes came for the current totals since the start from local node cache, cluster cache and remote registry
-func writeTimeline(path string, points []simulation.TimelinePoint) error {
-	timelineOutCsvFile, err := os.Create(path)
-	if err != nil {
-		return fmt.Errorf("error while trying to create timeline output file: %w", err)
-	}
-	defer timelineOutCsvFile.Close()
-
-	timelineOutFileWriter := csv.NewWriter(timelineOutCsvFile)
-	defer timelineOutFileWriter.Flush()
-	// write csv header
-	if err := timelineOutFileWriter.Write([]string{"at_ms", "registry_bytes", "cluster_hit_bytes", "local_bytes"}); err != nil {
-		return fmt.Errorf("error while writing timeline file header: %w", err)
-	}
-	for _, currPoint := range points {
-		row := []string{
-			strconv.FormatInt(currPoint.AtMs, 10),
-			strconv.FormatUint(currPoint.RegistryBytes, 10),
-			strconv.FormatUint(currPoint.ClusterHitBytes, 10),
-			strconv.FormatUint(currPoint.LocalBytes, 10),
-		}
-		if err := timelineOutFileWriter.Write(row); err != nil {
-			return fmt.Errorf("failed to write timeline row: %w", err)
-		}
-	}
 	return nil
 }
 
@@ -575,27 +468,4 @@ func readAssignment(path string, trace *simulation.Trace, catalog *simulation.Ca
 	}
 
 	return fixed, nil
-}
-
-// parses the -warm-floors file (again json) and creates a list of images (via their catalog index) with the warm startup time from the file
-func loadWarmFloors(path string, catalog *simulation.Catalog) ([]int64, error) {
-	startupTimeFile, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("error reading warm floors file: %w", err)
-	}
-
-	named := map[string]int64{}
-	if err := json.Unmarshal(startupTimeFile, &named); err != nil {
-		return nil, fmt.Errorf("error while trying to parse warm floors file: %w", err)
-	}
-
-	floors := make([]int64, len(catalog.Images))
-	for name, ms := range named {
-		idx, ok := catalog.Index(name)
-		if !ok {
-			return nil, fmt.Errorf("corresponding warm floor image %s not in catalog", name)
-		}
-		floors[idx] = ms
-	}
-	return floors, nil
 }

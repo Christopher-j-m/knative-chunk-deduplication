@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks from the received bytes whether whole-image prefetch really ran in every repetition of a cell"""
+"""Checks from the received bytes whether whole-image prefetch really ran in every repetition of a measurement"""
 import argparse
 import csv
 import json

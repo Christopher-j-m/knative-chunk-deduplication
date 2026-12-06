@@ -87,10 +87,16 @@ def registry_bytes(rows, requests, image, slack_seconds=2.0):
             "seed_registry_fetches": mean(seed_fetches), "scaleout_registry_fetches": mean(scale_fetches)}
 
 
+def default_registry_log(prefix, cells):
+    folder = next(iter(cells.values())).parent
+    log = folder / f"{prefix}-registry-requests.log.xz"
+    return log if log.exists() else None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--prefix", default="cluster-size100k")
-    parser.add_argument("--registry-log", type=Path)
+    parser.add_argument("--registry-log", type=Path, help="Registry request log of the run, by default <prefix>-registry-requests.log.xz next to its cells")
     parser.add_argument("--output")
     args = parser.parse_args()
     output = args.output or str(summary_path(f"{args.prefix}-summary.csv"))
@@ -99,7 +105,8 @@ def main():
     if not cells:
         sys.exit(f"no {args.prefix} cells in {BENCHMARKS}")
     rows_by_cell = {key: read_rows(path) for key, path in cells.items()}
-    requests = traffic.read_requests(args.registry_log) if args.registry_log else None
+    registry_log = args.registry_log or default_registry_log(args.prefix, cells)
+    requests = traffic.read_requests(registry_log) if registry_log else None
 
     summary = []
     for (image, config, nodes) in sorted(cells, key=lambda key: (key[0], key[2], CONFIG_ORDER.index(key[1]))):

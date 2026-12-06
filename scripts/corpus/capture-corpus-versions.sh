@@ -7,8 +7,16 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="${SCRIPT_DIR}/../.."
 OUTPUT="${PROJECT_DIR}/analysis/corpus-versions.json"
 
-NYDUS_VERSION=$(nydusify --version 2>&1 | head -1 || echo "null")
-NYDUS_IMAGE_VERSION=$(nydus-image --version 2>&1 | head -1 || echo "null")
+tool_version() {
+  "$1" --version 2>&1 | grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true
+}
+
+image_digest() {
+  skopeo inspect --tls-verify=false --format '{{.Digest}}' "docker://$1" 2>/dev/null || true
+}
+
+NYDUS_VERSION=$(tool_version nydusify)
+NYDUS_IMAGE_VERSION=$(tool_version nydus-image)
 GO_VERSION=$(go version | awk '{print $3}')
 DOCKER_VERSION=$(docker --version | awk '{print $3}' | tr -d ',')
 SCRIPT_GIT_REV=$(git -C "$PROJECT_DIR" rev-parse HEAD 2>/dev/null || echo "null")
@@ -30,8 +38,8 @@ IMAGES=(
   echo "{"
   echo "  \"captured_at\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\","
   echo "  \"tool_versions\": {"
-  echo "    \"nydusify\": \"${NYDUS_VERSION}\","
-  echo "    \"nydus_image\": \"${NYDUS_IMAGE_VERSION}\","
+  echo "    \"nydusify\": \"${NYDUS_VERSION:-null}\","
+  echo "    \"nydus_image\": \"${NYDUS_IMAGE_VERSION:-null}\","
   echo "    \"go\": \"${GO_VERSION}\","
   echo "    \"docker\": \"${DOCKER_VERSION}\""
   echo "  },"
@@ -43,9 +51,9 @@ IMAGES=(
   for img in "${IMAGES[@]}"; do
     if [ "$FIRST" = true ]; then FIRST=false; else echo ","; fi
 
-    OCI_DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "${REGISTRY}/${img}:latest" 2>/dev/null || echo "null")
+    OCI_DIGEST=$(image_digest "${REGISTRY}/${img}:latest")
 
-    NYDUS_DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "${REGISTRY}/${img}:nydus" 2>/dev/null || echo "null")
+    NYDUS_DIGEST=$(image_digest "${REGISTRY}/${img}:nydus")
 
     BOOTSTRAP_DIGEST="null"
     if [ -f "/tmp/chunk-inspector/${img}/bootstrap" ]; then
@@ -53,7 +61,7 @@ IMAGES=(
     fi
 
     printf "    {\"id\": \"%s\", \"oci_digest\": \"%s\", \"nydus_digest\": \"%s\", \"bootstrap_digest\": \"%s\", \"conversion_timestamp\": null}" \
-      "$img" "$OCI_DIGEST" "$NYDUS_DIGEST" "$BOOTSTRAP_DIGEST"
+      "$img" "${OCI_DIGEST:-null}" "${NYDUS_DIGEST:-null}" "$BOOTSTRAP_DIGEST"
   done
 
   echo ""

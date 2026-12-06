@@ -8,7 +8,7 @@ mkdir -p "$EXPORT_DIR"
 IMAGES=("$@")
 for img in "${IMAGES[@]}"; do
   echo "Exporting ${img}..."
-  rm -rf "$EXPORT_DIR/${img}"
+  rm -rf "${EXPORT_DIR:?}/${img}"
   mkdir -p "$EXPORT_DIR/${img}"
   container_id=$(docker create "${REGISTRY}/${img}:latest" /bin/true)
   docker export "$container_id" | tar -C "$EXPORT_DIR/${img}" -xf -

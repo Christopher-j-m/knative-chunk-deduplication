@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compares the configurations of the ladder with bootstrap intervals"""
+"""Compares the configurations of the six-image cold-start run with bootstrap intervals"""
 import argparse
 import glob
 import os

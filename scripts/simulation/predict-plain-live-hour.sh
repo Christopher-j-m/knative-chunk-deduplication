@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-PYTHON="${PYTHON:-${PWD}/.venv-analysis/bin/python}"
+PYTHON="${PYTHON:-python3}"
 RTT="${RTT:-80}"
 NODES="${NODES:-7}"
 TRACE="analysis/traces/live-hour.csv"

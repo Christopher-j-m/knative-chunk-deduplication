@@ -11,7 +11,7 @@ from result_paths import summary_path, find_benchmarks, BENCHMARKS
 ROOT = Path(__file__).resolve().parent.parent.parent
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cell_bootstrap import mean_interval, pooled_mean, ratio_interval, repetition_groups  # noqa: E402
+from cell_bootstrap import mean_interval, pooled_mean, repetition_groups  # noqa: E402
 
 CONFIG_ORDER = ["4", "2s", "1", "2"]
 
@@ -83,12 +83,6 @@ def main():
         row = {"image": image, "config": config, "rtt_ms": rtt, "file": cells[(image, config, rtt)].name}
         row.update(summarize_cell(frame))
 
-        reference = frames.get((image, "4", rtt))
-        if reference is not None:
-            cold = frame[(frame.phase == "scaleout") & (frame.warm == "no")]
-            reference_cold = reference[(reference.phase == "scaleout") & (reference.warm == "no")]
-            ratio, low, high = ratio_interval(repetition_groups(cold), repetition_groups(reference_cold))
-            row.update({"ratio_to_config4": ratio, "ratio_low": low, "ratio_high": high})
         rows.append(row)
 
     summary = pd.DataFrame(rows)
@@ -96,7 +90,7 @@ def main():
     summary.to_csv(output, index=False, float_format="%.3f")
     print(f"wrote {len(summary)} rows to {output}")
     columns = ["image", "config", "rtt_ms", "cold_mean_s", "cold_min_s", "cold_max_s", "seed_mean_s",
-               "ratio_to_config4", "netem_dropped", "scaleout_cache_hits", "scaleout_cache_misses"]
+               "netem_dropped", "scaleout_cache_hits", "scaleout_cache_misses"]
     print(summary[[c for c in columns if c in summary]].to_string(index=False, float_format="%.2f"))
 
 

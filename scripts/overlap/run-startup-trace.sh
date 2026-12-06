@@ -127,8 +127,7 @@ trace_cleanup() {
   local mount="$2"
   if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
     kill -TERM "$pid" 2>/dev/null || true
-    local i
-    for i in 1 2 3 4 5; do
+    for _ in 1 2 3 4 5; do
       kill -0 "$pid" 2>/dev/null || break
       sleep 0.5
     done

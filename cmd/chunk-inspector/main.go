@@ -251,14 +251,14 @@ func scheme(registry string, insecure bool) string {
 	return "https"
 }
 
-// Returns the OCI image manifest for a given repo+tag from the registry
+// Returns the OCI or Docker image manifest for a given repo+tag from the registry
 func fetchManifest(ctx context.Context, client *http.Client, baseURL, repo, ref string) (ociManifest, error) {
 	url := fmt.Sprintf("%s/v2/%s/manifests/%s", baseURL, repo, ref)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return ociManifest{}, fmt.Errorf("error while build request for manifest: %w", err)
 	}
-	req.Header.Set("Accept", "application/vnd.oci.image.manifest.v1+json")
+	req.Header.Set("Accept", "application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json")
 
 	resp, err := client.Do(req)
 	if err != nil {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs, removes or checks Dragonfly on the local rig with the settings of the AKS experiments
+# Installs, removes or checks Dragonfly on the local cluster with the settings of the AKS experiments
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

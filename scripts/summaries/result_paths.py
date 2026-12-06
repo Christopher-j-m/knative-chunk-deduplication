@@ -9,10 +9,10 @@ BENCHMARKS = RESULTS / "benchmarks"
 
 FOLDERS = [
     ("cold-start", r"ladder-|scaleout"),
-    ("deduplication", r"registry-traffic|plain-registry-traffic|rig-cross-image|aks-cross-image"),
-    ("cache-operation", r"serving-capacity|degradation|aks-cache-capacity"),
-    ("plain-nydus", r"plain-|proxy-prefetch-check"),
-    ("distance-bandwidth", r"distance|bandwidth-|readiness-timing|emulator-queue-check|connection-pool"),
+    ("deduplication", r"registry-traffic|rig-cross-image|aks-cross-image"),
+    ("cache-operation", r"serving-capacity|degradation"),
+    ("plain-nydus", r"plain-"),
+    ("distance-bandwidth", r"distance|bandwidth-|emulator-queue-check"),
     ("cluster-size", r"cluster-size|second-replica"),
     ("real-registry", r"aks"),
     ("production-week", r"live-hour"),
@@ -22,25 +22,19 @@ RUNS = {
     "plain-nydus": [
         "plain-defaults-distance100k",
         "plain-prefetch",
-        "plain-prefetch-adjacent-repeat100k",
         "plain-prefetch-adjacent100k",
         "plain-prefetch-uncompressed100k",
         "plain-prefetch-zstd100k",
         "plain-prefetch100k",
-        "proxy-prefetch-check",
     ],
     "distance-bandwidth": [
-        "bandwidth-at-80ms",
         "bandwidth-one-pod",
-        "bandwidth-two-pods",
-        "connection-pool",
         "distance",
         "distance-eager",
         "distance-pool",
         "distance-repeat",
         "distance100k",
         "emulator-queue-check",
-        "readiness-timing",
     ],
     "cluster-size": [
         "cluster-size",
@@ -52,9 +46,7 @@ RUNS = {
     ],
     "real-registry": [
         "aks-eastus",
-        "aks-eastus-standard",
         "aks-plain-nydus",
-        "aks-plain-nydus-back-to-back",
         "aks-plain-nydus-defaults",
         "aks-plain-nydus-eastus",
         "aks-plain-nydus-eastus-defaults",
@@ -64,18 +56,9 @@ RUNS = {
         "aks-plain-nydus-zstd",
         "aks-pool",
         "aks-pool-eastus",
-        "aks-retry",
         "aks-same-region",
-        "aks-touched-chunks",
     ],
 }
-
-SHARED_FILES = {
-    "bandwidth-two-pods-network-check.csv",
-    "cluster-size-network-check.csv",
-    "distance-network-check.csv",
-}
-
 
 def topic(name):
     for folder, pattern in FOLDERS:
@@ -85,9 +68,6 @@ def topic(name):
 
 
 def run_name(folder, name):
-    if name in SHARED_FILES:
-        return None
-
     matches = []
     for run in RUNS.get(folder, []):
         if re.match(re.escape(run) + r"($|[-.])", name):

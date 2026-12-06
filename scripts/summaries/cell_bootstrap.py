@@ -1,4 +1,4 @@
-"""Helpers that compute bootstrap confidence intervals for benchmark cells"""
+"""Helpers that compute bootstrap confidence intervals for benchmark measurements"""
 
 import numpy as np
 
