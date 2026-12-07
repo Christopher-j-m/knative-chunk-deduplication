@@ -192,6 +192,12 @@ func main() {
 
 					rng.Shuffle(len(order), func(i, j int) { order[i], order[j] = order[j], order[i] })
 				}
+
+				// Skip missing images for which the input has no chunks
+				if missing := firstMissingImage(order, corpus); missing != "" {
+					log.Printf("skipping scenario %q, since the image %q is not provided as input param", currScenario.Name, missing)
+					continue
+				}
 				inputs = append(inputs, overlap.CoverageOrder{Name: currScenario.Name, Order: order})
 			}
 
@@ -199,7 +205,7 @@ func main() {
 			var scenarioErr error
 			scenarios, scenarioErr = overlap.ComputeCoverageCurveMultiOrder(corpus, inputs, chunkSelector)
 			if scenarioErr != nil {
-				log.Fatalf("error occured while simulating the scenario: %v", scenarioErr)
+				log.Fatalf("error while simulating the scenario: %v", scenarioErr)
 			}
 
 			// Only print how much could've been served by the cache instead of registry at the last line
@@ -402,4 +408,22 @@ func main() {
 		fmt.Printf("Nydus: dedup %.1f%%, %d unique chunks, %d MB unique\n", metrics.DedupRatioBytes*100, metrics.UniqueChunks, metrics.UniqueBytes/1024/1024)
 		fmt.Printf("Fixed 512K: dedup %.1f%%, %d unique chunks, %d MB unique\n", fixedMetrics.DedupRatioBytes*100, fixedMetrics.UniqueChunks, fixedMetrics.UniqueBytes/1024/1024)
 	}
+}
+
+// Returns the first image in the order for which the corpus contains no chunk data, and an empty string when all images are present
+func firstMissingImage(order []string, corpus []nydus.ImageChunks) string {
+	// Build a set of all images present in the corpus for quick lookup
+	existingImages := make(map[string]struct{}, len(corpus))
+	for _, currImage := range corpus {
+		existingImages[currImage.Image] = struct{}{}
+	}
+
+	// go through the order and return the first image that is not present in the corpus
+	for _, name := range order {
+		if _, ok := existingImages[name]; !ok {
+			return name
+		}
+	}
+
+	return ""
 }

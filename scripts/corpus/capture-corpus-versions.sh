@@ -5,7 +5,7 @@ set -euo pipefail
 REGISTRY="localhost:5000"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="${SCRIPT_DIR}/../.."
-OUTPUT="${PROJECT_DIR}/analysis/corpus-versions.json"
+OUTPUT="${PROJECT_DIR}/analysis/results/corpus-versions.json"
 
 tool_version() {
   "$1" --version 2>&1 | grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true

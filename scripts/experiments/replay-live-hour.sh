@@ -13,11 +13,12 @@ APPS="${APPS:-analysis/traces/live-hour-apps.json}"
 ACR="${ACR:-registry.localhost:5000}"
 TAG="${TAG:-nydus-none}"
 PYTHON="${PYTHON:-python3}"
+PREFIX="${PREFIX:-live-hour}"
 REGISTRY_CONTAINER=registry.localhost
 INGRESS_PORT=18080
 CACHE_PORT=18081
 
-OUT="$(python3 scripts/summaries/result_paths.py live-hour)/live-hour-config${CONFIG}-$(date -u +%Y%m%dT%H%M%S)"
+OUT="$(python3 scripts/summaries/result_paths.py "${PREFIX}")/${PREFIX}-config${CONFIG}-$(date -u +%Y%m%dT%H%M%S)"
 mkdir -p "${OUT}"
 echo "writing to ${OUT}"
 

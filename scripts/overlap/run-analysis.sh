@@ -93,5 +93,5 @@ echo "  analysis/results/overlap-full-fixed.json            (all images, lambda-
 echo "  analysis/results/overlap-workload-fixed.json        (knative-workload, lambda-style 512 KiB)"
 echo "  analysis/results/overlap-full-comparison.json       (Nydus vs fixed strategy summary, full)"
 echo "  analysis/results/overlap-workload-comparison.json   (Nydus vs fixed strategy summary, workload)"
-echo "  analysis/corpus-versions.json                       (tool versions and image digests of the corpus)"
+echo "  analysis/results/corpus-versions.json               (tool versions and image digests of the corpus)"
 echo "Figures saved to 'analysis/results/figures/'"

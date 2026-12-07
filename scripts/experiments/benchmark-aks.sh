@@ -11,7 +11,12 @@ CONFIGS="${CONFIGS:-1 2 4}"
 IMAGES="${IMAGES:-fn-go-hello:8080 fn-python-hello:8080 fn-java-springboot:8080 fn-node-api:8080 fn-python-ml:8080 fn-pytorch-cpu:8080}"
 PREFIX="${PREFIX:-aks}"
 ATTEMPTS="${ATTEMPTS:-3}"
-RATE_IMAGE="${RATE_IMAGE:-fn-pytorch-cpu}"
+RATE_IMAGE="${RATE_IMAGE:-}"
+if [[ -z "${RATE_IMAGE}" ]]; then
+  for entry in ${IMAGES}; do
+    RATE_IMAGE="${entry%%:*}"
+  done
+fi
 SERVICE_ACR="${SERVICE_ACR:-${ACR}}"
 INFRASTRUCTURE="${INFRASTRUCTURE:-${SERVICE_ACR}/chunk-proxy:0.3.0,${SERVICE_ACR}/nydus-cluster-cache:0.2.0,${SERVICE_ACR}/nydus-node-installer:0.1.1}"
 OUTDIR="$(python3 "${REPO_ROOT}/scripts/summaries/result_paths.py" "${PREFIX}")"

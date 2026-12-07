@@ -6,13 +6,13 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
 REGISTRY="${REGISTRY:-localhost:5000}"
-NYDUSD="${NYDUSD:-${HOME}/.local/bin/nydusd}"
+NYDUSD="${NYDUSD:-$(command -v nydusd || echo nydusd)}"
 WORKDIR="${WORKDIR:-/tmp/chunk-inspector}"
 OUT_DIR="${OUT_DIR:-/tmp/startup-trace}"
 CACHE_DIR="${CACHE_DIR:-/tmp/nydus-cache}"
 MOUNT_BASE="${MOUNT_BASE:-/tmp/nydus-mount}"
 NYDUS_TAG="${NYDUS_TAG:-nydus}"
-SETTLE_SECS="${SETTLE_SECS:-2}"
+MOUNT_TIMEOUT_SECS="${MOUNT_TIMEOUT_SECS:-60}"
 CHUNKS_JSON="${CHUNKS_JSON:-${PROJECT_DIR}/analysis/results/chunks-startup-base.json}"
 CHUNK_INSPECTOR="${CHUNK_INSPECTOR:-${PROJECT_DIR}/bin/chunk-inspector}"
 
@@ -39,6 +39,7 @@ STARTUP_PATHS[fn-java-hello]='/opt/java /app /__cacert_entrypoint.sh'
 
 if ! "$NYDUSD" --version >/dev/null 2>&1; then
   echo "ERROR: nydusd not runnable at $NYDUSD" >&2
+  echo "Install it with: ${PROJECT_DIR}/scripts/cluster/install-nydus.sh" >&2
   exit 1
 fi
 
@@ -213,12 +214,21 @@ EOF
     >"${logfile}.stdout" 2>&1 &
   pid=$!
 
-  sleep "$SETTLE_SECS"
+  local waited=0
+  while ! mountpoint -q "$mount" && kill -0 "$pid" 2>/dev/null && (( waited < MOUNT_TIMEOUT_SECS * 10 )); do
+    sleep 0.1
+    waited=$((waited + 1))
+  done
 
   if ! kill -0 "$pid" 2>/dev/null; then
     echo "  ERROR: nydusd exited before mount" >&2
     tail -n 20 "${logfile}.stdout" 2>/dev/null | sed 's/^/    /' >&2 || true
     tail -n 20 "$logfile" 2>/dev/null | sed 's/^/    /' >&2 || true
+    return 1
+  fi
+
+  if ! mountpoint -q "$mount"; then
+    echo "  ERROR: nydusd did not mount $mount within ${MOUNT_TIMEOUT_SECS}s" >&2
     return 1
   fi
 
@@ -246,7 +256,11 @@ EOF
     fi
   done
   echo "startup paths: $present present, $missing missing; $(wc -l < "$pathfile") files enumerated"
-  
+  if (( present == 0 )); then
+    echo "  ERROR: none of the startup paths exist under $mount" >&2
+    return 1
+  fi
+
   trace_cleanup "$pid" "$mount"
   pid=""
 

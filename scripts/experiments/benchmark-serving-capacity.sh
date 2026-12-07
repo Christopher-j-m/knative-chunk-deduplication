@@ -69,7 +69,7 @@ ensure_probe_pod
 
 cpu_seconds="0"
 for _ in $(seq 1 30); do
-  cpu_seconds="$(cache_metric process_cpu_seconds_total)"
+  cpu_seconds="$(cache_metric process_cpu_seconds_total)" || cpu_seconds="0"
   [[ "${cpu_seconds}" != "0" ]] && break
   sleep 2
 done

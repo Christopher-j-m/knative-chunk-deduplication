@@ -31,6 +31,10 @@ def main():
     with open(args.out, "w") as file:
         file.write(json.dumps(comparison, indent=2))
 
+    print(f"Bytes read at startup: {comparison['startup_bytes_fraction'] * 100:.1f} % of the full images")
+    print(f"Startup deduplication relative to full images: {comparison['ratio_startup_to_full']:.3f}")
+    print(f"Written to {args.out}")
+
 
 if __name__ == "__main__":
     main()

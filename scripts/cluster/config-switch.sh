@@ -58,7 +58,11 @@ cycle_nodes() {
 set_cache_enabled() {
   kubectl -n kube-system patch ds/chunk-proxy --type=json -p \
     "[{\"op\":\"replace\",\"path\":\"/spec/template/spec/containers/0/args/1\",\"value\":\"--cache-enabled=$1\"}]"
-  kubectl -n kube-system rollout status ds/chunk-proxy --timeout=300s
+  "${REPO_ROOT}/scripts/cluster/node-snapshotter.sh" start
+  if ! kubectl -n kube-system rollout status ds/chunk-proxy --timeout=300s; then
+    "${REPO_ROOT}/scripts/cluster/node-snapshotter.sh" start
+    kubectl -n kube-system rollout status ds/chunk-proxy --timeout=300s
+  fi
 }
 
 # delete the python-hello test service and deploy it again via workfload file (either oci or nydus)

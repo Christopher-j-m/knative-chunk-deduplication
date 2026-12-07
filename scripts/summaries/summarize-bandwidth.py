@@ -10,16 +10,23 @@ from result_paths import summary_path, find_benchmarks
 
 OUT = summary_path("bandwidth-summary.csv")
 
+
+def bandwidth_pattern(prefix):
+    return re.compile(rf"{re.escape(prefix)}-config(?P<config>\d)-(?P<image>fn-[a-z-]+)"
+                      r"-rate(?P<rate>\d+)mbit-\d{8}T\d{6}\.csv$")
+
+
 PATTERNS = {
     "distance": re.compile(r"distance-config(?P<config>\d)-(?P<image>fn-[a-z-]+)"
                         r"-rtt(?P<rtt>\d+)ms-rate(?P<rate>\d+)mbit-\d{8}T\d{6}\.csv$"),
-    "bandwidth-one-pod": re.compile(r"bandwidth-one-pod-config(?P<config>\d)-(?P<image>fn-[a-z-]+)"
-                       r"-rate(?P<rate>\d+)mbit-\d{8}T\d{6}\.csv$"),
+    "bandwidth-one-pod": bandwidth_pattern("bandwidth-one-pod"),
     "distance-repeat": re.compile(r"distance-repeat-config(?P<config>\d)-(?P<image>fn-[a-z-]+)"
                          r"-rtt(?P<rtt>\d+)ms-rate(?P<rate>\d+)mbit-\d{8}T\d{6}\.csv$"),
     "distance-eager": re.compile(r"distance-eager-config(?P<config>\d)-(?P<image>fn-[a-z-]+)"
                         r"-rtt(?P<rtt>\d+)ms-rate(?P<rate>\d+)mbit-\d{8}T\d{6}\.csv$"),
 }
+
+CONTENDED = {"distance", "distance-repeat", "distance-eager"}
 
 MODE_SPLIT_S = 9.0
 
@@ -68,7 +75,7 @@ def cell_row(path, experiment, fields):
         "image": fields["image"],
         "rtt_ms": int(fields.get("rtt", 0)),
         "rate_mbit": int(fields["rate"]),
-        "contended": experiment != "bandwidth-one-pod",
+        "contended": experiment in CONTENDED,
         "cold_median_s": round(cold.median(), 3),
         "cold_fast_s": round(fast, 3),
         "cold_slow_s": round(slow, 3),
@@ -104,19 +111,30 @@ def decompose(table):
 
 
 def main():
-    argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args()
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--prefix", help="file prefix of a new bandwidth run to read instead of the thesis runs")
+    arguments = parser.parse_args()
+
+    patterns = PATTERNS
+    out = OUT
+    if arguments.prefix:
+        patterns = {arguments.prefix: bandwidth_pattern(arguments.prefix)}
+        out = summary_path(f"{arguments.prefix}-summary.csv")
 
     rows = []
-    for experiment, pattern in PATTERNS.items():
+    for experiment, pattern in patterns.items():
         for path in [str(path) for path in find_benchmarks("*.csv")]:
             match = pattern.match(os.path.basename(path))
             if match:
                 rows.append(cell_row(path, experiment, match.groupdict()))
 
+    if not rows:
+        raise SystemExit(f"no measurement files found for {', '.join(patterns)}")
+
     table = decompose(pd.DataFrame(rows))
     table = table.sort_values(["image", "config", "rtt_ms", "rate_mbit"])
-    table.to_csv(OUT, index=False)
-    print(f"{len(table)} cells written to {OUT}")
+    table.to_csv(out, index=False)
+    print(f"{len(table)} cells written to {out}")
     print(table.head(12).to_string(index=False))
 
 

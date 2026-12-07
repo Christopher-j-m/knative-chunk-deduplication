@@ -13,8 +13,10 @@ HANDSHAKES="${HANDSHAKES:-10}"
 
 SETUP_POD="$(kubectl -n kube-system get pods -l app=nydus-node-setup -o jsonpath='{.items[0].metadata.name}')"
 NODE="$(kubectl -n kube-system get pod "${SETUP_POD}" -o jsonpath='{.spec.nodeName}')"
+PARTIAL="${OUT}.partial"
+trap 'rm -f "${PARTIAL}"' EXIT
 
-echo "registry,node,mode,round,index,http_code,num_redirects,time_connect,time_appconnect,time_redirect,time_starttransfer,time_total,size_download,measured_at" >"${OUT}"
+echo "registry,node,mode,round,index,http_code,num_redirects,time_connect,time_appconnect,time_redirect,time_starttransfer,time_total,size_download,measured_at" >"${PARTIAL}"
 
 for registry in "$@"; do
   echo "probing ${registry} from ${NODE}" >&2
@@ -22,7 +24,7 @@ for registry in "$@"; do
   kubectl -n kube-system exec -i "${SETUP_POD}" -c agent -- nsenter -t 1 -m -n -- \
     env REGISTRY="${registry}" REPOSITORY="${REPOSITORY}" BLOB="${BLOB}" NODE="${NODE}" \
     SINGLE_READS="${SINGLE_READS}" PARALLEL_ROUNDS="${PARALLEL_ROUNDS}" HANDSHAKES="${HANDSHAKES}" \
-    bash -s >>"${OUT}" <<'NODE_SCRIPT'
+    bash -s >>"${PARTIAL}" <<'NODE_SCRIPT'
 set -euo pipefail
 token="$(curl -s "https://${REGISTRY}/oauth2/token?service=${REGISTRY}&scope=repository:${REPOSITORY}:pull" \
   | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')"
@@ -58,7 +60,7 @@ done
 NODE_SCRIPT
 done
 
-python3 - "${OUT}" <<'PYEOF'
+python3 - "${PARTIAL}" "${SINGLE_READS}" "${PARALLEL_ROUNDS}" <<'PYEOF'
 import csv
 import statistics
 import sys
@@ -74,4 +76,14 @@ with open(sys.argv[1], newline="") as handle:
 for key in sorted(totals):
     print(f"{key[0]} {key[1]}: n={len(totals[key])} median total {statistics.median(totals[key]) * 1000:.1f} ms,"
           f" median connect {statistics.median(connects[key]) * 1000:.1f} ms, status {sorted(codes[key])}")
+
+failed = sorted(key for key in codes if key[1] != "handshake" and codes[key] != {"206"})
+if failed:
+    needed_mib = max(int(sys.argv[2]), int(sys.argv[3]) * 16 + 16) + 1
+    for registry, mode in failed:
+        print(f"{registry} {mode}: reads answered {sorted(codes[(registry, mode)])} instead of 206", file=sys.stderr)
+    print(f"the blob must be larger than {needed_mib} MiB for these reads", file=sys.stderr)
+    sys.exit(1)
 PYEOF
+
+mv "${PARTIAL}" "${OUT}"

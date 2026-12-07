@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Install nydus and especially nydusify (converter of images to nydus format for lazy pulling) and nydus-image (allows inspecting nydus images)
+# Install nydus and especially nydusify (converter of images to nydus format for lazy pulling), nydus-image (allows inspecting nydus images) and nydusd (mounts nydus images for the startup trace)
 
 set -euo pipefail
 
@@ -25,3 +25,4 @@ tar -xzf "$TMPDIR/nydus.tgz" -C "$TMPDIR"
 
 sudo install -m 755 "$TMPDIR/nydus-static/nydusify" /usr/local/bin/
 sudo install -m 755 "$TMPDIR/nydus-static/nydus-image" /usr/local/bin/
+sudo install -m 755 "$TMPDIR/nydus-static/nydusd" /usr/local/bin/
